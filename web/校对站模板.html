@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>{{作品名}} 时间轴校对</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Serif+SC:wght@500;700&display=swap">
 <style>
@@ -20,81 +20,209 @@
 :root[data-theme="dark"]{
   --bg:#15171a; --panel:#1d2024; --ink:#e9e6df; --muted:#9a9ea6; --line:#30343a;
   --paper:#f1ede4; --accent:#e0794e; --anchor:#58b07c; --edited:#e0b04a; --play:#6aa5f0; --newbar:#b07ae0; color-scheme:dark}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;box-sizing:border-box}
-*{box-sizing:border-box}
-button,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
-select{padding:4px 6px}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-ui)}
+body{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));padding-block:10px}
+button,select,input{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;touch-action:manipulation}
+select{padding:5px 7px}
+input[type=text],input[type=number]{background:var(--bg);cursor:text}
 button:hover{border-color:var(--muted)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--play);outline-offset:2px}
-button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button.on{background:var(--edited);color:#1d1f22;border-color:var(--edited)}
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
-.bar h1{font:700 20px/1.2 var(--f-head);margin:0 8px 0 0}
+button:active{transform:scale(.98)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--play);outline-offset:1px}
+button:disabled{opacity:.48;cursor:not-allowed}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.accent{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button.okbtn{background:var(--anchor);color:#fff;border-color:var(--anchor);font-weight:600}
+button.on{background:var(--edited);color:#1d1f22;border-color:var(--edited);font-weight:600}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
-.status{margin-left:auto;font-size:13px}
+
+/* 顶部栏 */
+.bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+.bar h1{font:700 18px/1.2 var(--f-head);margin:0 4px 0 0}
+.jumpbtn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-weight:600}
+.speedbtn{min-width:48px;text-align:center;font-size:13px;padding:5px 7px}
+.status{margin-left:auto;font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
 .status.ok{color:var(--anchor)} .status.warn{color:var(--edited)} .status.err{color:var(--accent)}
-.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
-@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-.score{position:relative;background:var(--paper);border-radius:4px;overflow:auto;min-width:0;height:min(64vh,920px)}
+.savebadge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.savebadge.local{color:var(--anchor);border-color:var(--anchor)}
+.savebadge.dirty{color:var(--edited);border-color:var(--edited)}
+
+/* 桌面端两栏主区 */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:12px;align-items:start}
+.score-outer{position:relative;min-width:0}
+.score{position:relative;background:var(--paper);border-radius:6px;overflow:auto;min-width:0;height:min(62vh,900px);border:1px solid var(--line);-webkit-overflow-scrolling:touch}
 .pagewrap{position:relative;height:100%;margin:0 auto}
 .pagewrap img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
-.pagewrap svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.pg{position:absolute;right:8px;bottom:6px;font:12px var(--f-num);color:#7a756b;pointer-events:none}
-.modehint{position:sticky;top:0;left:0;z-index:2;background:var(--edited);color:#1d1f22;font-size:13px;padding:4px 10px;display:none}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:11px;min-width:0}
-.panel .big{font:700 32px/1 var(--f-head)}
-.panel .chords{font:500 16px/1.4 var(--f-head);min-height:1.4em}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}
+.pagewrap svg{position:absolute;inset:0;width:100%;height:100%}
+.pagewrap svg.capture{touch-action:none}
+.pg{position:absolute;right:8px;bottom:6px;font:12px var(--f-num);color:#7a756b;pointer-events:none;background:rgba(255,253,248,.82);padding:1px 6px;border-radius:4px}
+.score-hud{display:none}
+.score-zoom-group{pointer-events:auto;display:inline-flex;gap:3px;align-items:center}
+.modehint{position:sticky;top:0;left:0;z-index:4;background:var(--edited);color:#1d1f22;font-size:13px;padding:5px 10px;display:none;font-weight:600}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0;max-height:min(62vh,900px);overflow:auto}
+.panel .big{font:700 28px/1 var(--f-head)}
+.panel .chords{font:500 15px/1.35 var(--f-head);min-height:1.35em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px}
 .kv span:nth-child(odd){color:var(--muted)}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
-.sub{font-size:12px;color:var(--muted);margin-bottom:-4px}
-.chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;border:1px solid currentColor}
+.sub{font-size:11.5px;color:var(--muted);margin-bottom:-4px;margin-top:2px;font-weight:600;letter-spacing:.03em}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid currentColor;line-height:1.35}
 .chip.anchor{color:var(--anchor)} .chip.edited{color:var(--edited)} .chip.newb{color:var(--newbar)}
-.edits{display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow:auto}
-.edits button{padding:1px 7px;font:12px var(--f-num)}
+.edits{display:flex;flex-wrap:wrap;gap:5px;max-height:96px;overflow:auto}
+.edits button{padding:2px 7px;font:12px var(--f-num)}
 .edits button.a{color:var(--anchor);border-color:var(--anchor)}
 .edits button.e{color:var(--edited);border-color:var(--edited)}
 .edits button.s{color:var(--newbar);border-color:var(--newbar)}
-label.tog{display:flex;gap:6px;align-items:center;font-size:13px}
-input[type=number]{width:64px;font:13px var(--f-num);padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
-.timeline{margin-top:14px}
-.tlhead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:6px;font-size:13px}
-canvas{display:block;width:100%;border-radius:6px;touch-action:none}
-#tl{height:250px;background:var(--spec-bg);cursor:crosshair}
-#ov{height:26px;margin-top:6px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
-.keys{font-size:12px;color:var(--muted);line-height:1.7}
+label.tog{display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.keys{font-size:11.5px;color:var(--muted);line-height:1.65}
 .keys kbd{font:11px var(--f-num);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel);color:var(--ink)}
-.note{font-size:12px;color:var(--muted)}
-dialog{max-width:min(720px,92vw);border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
-dialog textarea{width:100%;height:50vh;font:12px var(--f-num)}
+
+/* 时间轴区 */
+.timeline{margin-top:10px;position:relative}
+.tlhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:5px;font-size:12.5px}
+.tlwrap{position:relative}
+canvas{display:block;width:100%;border-radius:6px;touch-action:none}
+#tl{height:230px;background:var(--spec-bg);cursor:crosshair}
+#ov{height:26px;margin-top:5px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.dragtip{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;
+  background:rgba(20,22,26,.92);color:#fff;border:1px solid var(--edited);border-radius:999px;
+  padding:3px 11px;font:600 12.5px var(--f-num);white-space:nowrap;display:none;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.tlzoom{margin-left:auto;display:inline-flex;gap:4px;align-items:center}
+.tlzoom button{padding:2px 8px;font-size:13px;line-height:1.2}
+
+/* 移动端底部拇指操纵坞（桌面端隐藏） */
+.mdock{display:none}
+.sheet-backdrop{display:none}
+.sheet-head{display:none}
+
+/* 对话框 */
+dialog{max-width:min(720px,94vw);width:min(540px,94vw);border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:14px}
+dialog::backdrop{background:rgba(0,0,0,.48)}
+dialog textarea{width:100%;height:42vh;font:12px var(--f-num);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.jumpgrid{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-top:8px}
+.jumpgrid button{text-align:left;display:flex;justify-content:space-between;align-items:center;padding:8px 10px}
+.jump-input-row{display:flex;gap:6px}
+.jump-input-row input{flex:1;min-width:0}
+.toast{position:fixed;left:50%;top:max(52px,calc(env(safe-area-inset-top,0px) + 48px));transform:translateX(-50%) translateY(-8px);
+  z-index:90;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease;
+  background:rgba(24,27,32,.94);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;
+  padding:7px 14px;font-size:13px;font-weight:600;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--anchor)} .toast.warn{border-color:var(--edited)} .toast.err{border-color:var(--accent)}
+
+/* ==================== 移动端 App-Shell 专属布局 (<= 900px) ==================== */
+@media (max-width:900px){
+  html,body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+  body{padding:0;display:flex;flex-direction:column}
+  .bar{margin:0;padding:max(6px,env(safe-area-inset-top,0px)) 8px 6px;background:var(--panel);border-bottom:1px solid var(--line);
+    flex-wrap:nowrap;gap:6px;flex:0 0 auto;z-index:10}
+  .bar h1{display:none}
+  #play{padding:7px 11px;font-size:13.5px;white-space:nowrap;min-height:36px}
+  .jumpbtn{padding:6px 8px;font-size:13px;min-height:36px;white-space:nowrap}
+  .speedbtn{padding:6px 6px;font-size:12.5px;min-height:36px;min-width:44px}
+  #clockTopWrap{display:none}
+  #saveBadge:not(.local){display:none}
+  .bar .status{margin-left:auto;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .desktop-only{display:none}
+
+  /* 谱面占中间弹性空间，始终可见；外层固定定位 HUD，放大滚动时缩放按钮绝不跑出屏幕 */
+  .main{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:0;position:relative}
+  .score-outer{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  .score{flex:1 1 auto;height:auto;min-height:0;border-radius:0;border:none}
+  .score-hud{display:flex;position:absolute;bottom:6px;left:6px;right:6px;z-index:6;pointer-events:none;
+    justify-content:space-between;align-items:center;gap:6px}
+  .score-pill{pointer-events:auto;background:rgba(25,27,31,.86);color:#f7f5f0;border-radius:999px;padding:4px 10px;
+    font-size:12px;display:inline-flex;align-items:center;gap:6px;max-width:58%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;backdrop-filter:blur(4px)}
+  .score-pill b{font-family:var(--f-num);color:#ffd27d}
+  .score-zoom-fab{pointer-events:auto;background:rgba(25,27,31,.88);color:#f7f5f0;border:1px solid rgba(255,255,255,.26);
+    border-radius:999px;padding:5px 9px;min-width:32px;font-size:12.5px;font-weight:600;backdrop-filter:blur(4px)}
+  .pg{top:6px;bottom:auto;right:6px;font-size:11px}
+
+  /* 时间轴紧贴谱面下方，始终同屏！ */
+  .timeline{margin:0;padding:4px 6px 4px;background:var(--bg);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .tlhead{margin-bottom:3px;font-size:11.5px;gap:4px 8px}
+  .tlhead .tl-hint{display:none}
+  #tl{height:142px;border-radius:5px}
+  #ov{height:22px;margin-top:4px;border-radius:4px}
+  .timeline .note{display:none}
+
+  /* 底部双排大拇指操纵坞 */
+  .mdock{display:flex;flex-direction:column;gap:5px;flex:0 0 auto;background:var(--panel);
+    padding:6px 8px max(8px,env(safe-area-inset-bottom,0px));z-index:10}
+  .mdock-row{display:grid;gap:5px}
+  .mdock-row.r1{grid-template-columns:46px 1fr 78px 46px}
+  .mdock-row.r2{grid-template-columns:repeat(4,1fr) 54px 54px 56px}
+  .mdock button{min-height:42px;padding:4px 2px;font-size:13px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+  .mdock .r2 button{min-height:36px;font-size:12px}
+  .mdock .tapbtn{font-size:14px;font-weight:700;letter-spacing:.02em}
+  .mdock .confirm-on{background:var(--anchor);color:#fff;border-color:var(--anchor)}
+
+  /* 原右侧面板变身为移动端底部抽屉 (Bottom Sheet) */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none}
+  .sheet-backdrop.open{display:block}
+  .panel{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:80dvh;border-radius:14px 14px 0 0;
+    padding:10px 14px max(16px,env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;
+    box-shadow:0 -8px 28px rgba(0,0,0,.32)}
+  .panel.open{transform:translateY(0)}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:2px}
+  .sheet-head strong{font-size:15px}
+  .panel .keys{display:none}
+  .panel .big{font-size:24px}
+}
+@media (max-width:900px) and (max-height:680px){
+  #tl{height:118px}
+  .mdock button{min-height:38px}
+  .mdock .r2 button{min-height:32px}
+}
 </style>
 </head>
 <body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <div class="bar">
   <h1>{{作品名}} · 时间轴校对</h1>
-  <button id="play" class="primary" aria-label="播放或暂停" disabled>录音载入中</button>
-  <span class="num" id="clock">0:00.0</span>
-  <span class="muted"><b class="num" id="curbar">–</b> 小节</span>
+  <button id="play" class="primary" aria-label="播放或暂停" disabled>载入中…</button>
+  <button id="bJump" class="jumpbtn" title="跳转小节或段落"><span class="num" id="curbar">–</span> <span class="muted num" id="clock">0:00.0</span> ▾</button>
+  <button id="bSpeed" class="speedbtn num" title="切换播放倍速">1.0×</button>
+  <button id="bTapTop" class="accent desktop-only" title="播放中在强拍点按，把最近小节线吸到这里（T）">● 拍击打点 (T)</button>
+  <button id="bCopyDeltaTop" class="okbtn" title="只复制你改动/确认过的小节（几行文本，发给助手即可同步）">复制改动</button>
+  <span class="savebadge" id="saveBadge" title="保存模式">检测中…</span>
   <span class="status" id="status">正在载入…</span>
 </div>
 
 <div class="main">
-  <div class="score" id="score">
-    <div class="modehint" id="modehint"></div>
-    <div class="pagewrap" id="pagewrap">
-      <img id="page" alt="乐谱">
-      <svg id="ovl" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg>
-      <div class="pg" id="pg"></div>
+  <div class="score-outer">
+    <div class="score" id="score">
+      <div class="modehint" id="modehint"></div>
+      <div class="pagewrap" id="pagewrap">
+        <img id="page" alt="乐谱">
+        <svg id="ovl" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"></svg>
+        <div class="pg" id="pg"></div>
+      </div>
+    </div>
+    <div class="score-hud">
+      <div class="score-pill" id="mPill"><b id="mBar">–</b> <span id="mCh">—</span> <span id="mDur" class="num" style="opacity:.8"></span></div>
+      <div class="score-zoom-group">
+        <button class="score-zoom-fab" id="mZoomOut" aria-label="缩小谱面">−</button>
+        <button class="score-zoom-fab num" id="mZoomReset" aria-label="重置谱面缩放">1×</button>
+        <button class="score-zoom-fab" id="mZoomIn" aria-label="放大谱面">+</button>
+      </div>
     </div>
   </div>
 
-  <aside class="panel">
+  <div class="sheet-backdrop" id="sheetBack"></div>
+  <aside class="panel" id="panel">
+    <div class="sheet-head">
+      <strong>详情 · 结构 · 导出</strong>
+      <button id="bCloseSheet">完成 ✕</button>
+    </div>
     <div>
       <div class="muted" id="sec" style="font-size:12px">&nbsp;</div>
-      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
         <span class="big"><span class="num" id="selbar">–</span> 小节</span>
         <span id="selflag"></span>
       </div>
@@ -103,80 +231,133 @@ dialog textarea{width:100%;height:50vh;font:12px var(--f-num)}
     <div class="kv">
       <span>开始</span><span class="num" id="selabs">–</span>
       <span>时长</span><span class="num" id="seldur">–</span>
-      <span>原来的值</span><span class="num" id="selbase">–</span>
+      <span>初版值</span><span class="num" id="selbase">–</span>
     </div>
     <div class="btns">
       <button id="bPrev" title="上一小节（←）">◀</button>
       <button id="bPlayFrom" title="从这一小节前 1.5 秒播放（P）">从这里播放</button>
       <button id="bNext" title="下一小节（→）">▶</button>
     </div>
-    <div class="sub">时间</div>
+    <div class="sub">时间精调</div>
     <div class="btns">
       <button id="bSet" title="把这一小节的开始设为当前播放位置（S）">设为当前位置</button>
       <button id="bConfirm" title="标为已核对，作为固定点（C）">确认</button>
-      <button id="bRestore" title="恢复原来的值（R）">还原</button>
+      <button id="bRestore" title="恢复初版值（R）">还原</button>
     </div>
     <div class="btns num">
       <button data-nudge="-0.25">−0.25</button><button data-nudge="-0.05">−0.05</button>
       <button data-nudge="0.05">+0.05</button><button data-nudge="0.25">+0.25</button>
       <button id="bUndo" title="撤销（Z）">撤销</button>
     </div>
-    <label class="tog"><input type="checkbox" id="autoRe" checked> 移动或确认后，按录音自动重排两侧没确认的小节</label>
-    <div class="btns"><button id="bRealign" title="把前后两个确认点之间没确认的小节按录音重排（A）" disabled>重排这一段</button>
-      <button id="bRealignAll" title="把所有没确认的小节按录音重排" disabled>重排全部未确认</button></div>
+    <label class="tog"><input type="checkbox" id="autoRe"> 移动/确认后自动按和声微调两侧（默认关闭，改大跨度时手点下方按钮）</label>
+    <div class="btns">
+      <button id="bRealign" title="按和声+原速先验，把前后两个绿线之间未确认小节重新贴合录音（A）" disabled>重排这一段</button>
+      <button id="bRealignAll" title="按和声+原速先验，重排全部未确认小节" disabled>重排全部未确认</button>
+    </div>
     <label class="tog">拖动时预览 <select id="linkMode">
       <option value="shift" selected>后面整体平移</option>
       <option value="scale">前后按比例伸缩</option>
       <option value="one">只动这一条</option>
     </select></label>
-    <div class="sub">小节（多了、少了、阴影不对）</div>
+
+    <div class="sub">小节框修正（多了、少了、高度不对）</div>
     <div class="btns">
       <button id="bMerge" title="和下一小节合成一个（M）">合并下一小节</button>
-      <button id="bDel" title="删掉这个小节（多出来的假小节）（Delete）">删除</button>
-      <button id="bSplit" title="在谱面上点一下，从那里拆成两个小节（X）">拆分…</button>
+      <button id="bDel" title="删掉这个小节（Delete）">删除</button>
+      <button id="bSplit" title="在谱面上点一下，拆成两个小节（X）">拆分…</button>
       <button id="bNew" title="在谱面上拖出一个框，补一个漏掉的小节（N）">补小节…</button>
     </div>
+    <label class="tog"><input type="checkbox" id="editBox"> 允许拖动小节框边缘（调框高/宽度）</label>
     <label class="tog"><input type="checkbox" id="sysY" checked> 拖上下边时整行系统一起改</label>
-    <div class="note">选中的小节四条边可以直接在谱面上拖动；左右边和相邻小节共用时一起动。</div>
-    <div class="sub">谱面</div>
     <div class="btns">
-      <button id="bZoom" title="放大或缩小谱面">放大谱面</button>
+      <button id="bZoomOut" title="缩小谱面">缩小谱面</button>
+      <button id="bZoomReset" class="num" title="恢复 1×">1×</button>
+      <button id="bZoomIn" title="放大谱面">放大谱面</button>
       <label class="tog"><input type="checkbox" id="allBoxes" checked> 显示整页小节框</label>
     </div>
+
     <div>
-      <div class="muted" style="font-size:12px;margin-bottom:4px">改动过的小节（<span class="chip anchor">确认</span> <span class="chip edited">改时间</span> <span class="chip newb">改小节</span>）</div>
-      <div class="edits" id="edits"><span class="note">还没有改动</span></div>
+      <div class="muted" style="font-size:12px;margin-bottom:4px">手动改动过的小节（<span class="chip anchor">确认/改时</span> <span class="chip edited">取消确认</span> <span class="chip newb">改框</span>）</div>
+      <div class="edits" id="edits"><span class="note">还没有手动改动</span></div>
     </div>
+
+    <div class="sub">同步与保存</div>
     <div class="btns">
-      <button id="bExport" class="primary">导出 CSV</button>
-      <button id="bCopy">复制 CSV</button>
+      <button id="bCopyDelta" class="okbtn">复制改动（发给助手）</button>
+      <button id="bExport" class="primary">导出完整 CSV</button>
+      <button id="bCopy">复制全部 CSV</button>
       <button id="bLoad">导入 CSV</button>
+      <button id="bPasteLoad">粘贴导入</button>
       <input type="file" id="fLoad" accept=".csv,text/csv" hidden>
     </div>
-    <div class="note" id="savenote">这个网页不会自动保存（关掉或刷新就没了）。请隔一阵导出一次 CSV；下次打开用「导入 CSV」接着改。</div>
+    <div class="note" id="savenote">正在检测保存方式…</div>
     <div class="keys">
-      <kbd>空格</kbd> 播放/暂停 · <kbd>←</kbd><kbd>→</kbd> 选小节 · <kbd>P</kbd> 从所选小节播放<br>
-      <kbd>T</kbd> 播放中在强拍上按：把最近的小节线移到这里 · <kbd>S</kbd> 设为当前位置<br>
-      <kbd>[</kbd><kbd>]</kbd> ±0.05 秒 · <kbd>C</kbd> 确认 · <kbd>R</kbd> 还原 · <kbd>Z</kbd> 撤销<br>
-      <kbd>A</kbd> 重排这一段 · <kbd>M</kbd> 合并下一小节 · <kbd>Delete</kbd> 删除 · <kbd>X</kbd> 拆分 · <kbd>N</kbd> 补小节 · <kbd>Esc</kbd> 取消<br>
-      时间轴上拖竖线改小节起点；点空白处跳过去；滚轮或 <kbd>−</kbd><kbd>+</kbd> 缩放。
+      <kbd>空格</kbd> 播放/暂停 · <kbd>←</kbd><kbd>→</kbd> 跳至上/下一小节 · <kbd>P</kbd> 从当前小节前1.5秒播<br>
+      <kbd>T</kbd> 播放中强拍打点 · <kbd>S</kbd> 设为当前位置 · <kbd>[</kbd><kbd>]</kbd> ±0.05s · <kbd>{</kbd><kbd>}</kbd> ±0.25s<br>
+      <kbd>C</kbd> 确认 · <kbd>R</kbd> 还原 · <kbd>Z</kbd> 撤销 · <kbd>A</kbd> 重排本段 · <kbd>M</kbd> 合并 · <kbd>X</kbd> 拆分 · <kbd>N</kbd> 补小节
     </div>
   </aside>
 </div>
 
 <div class="timeline">
   <div class="tlhead">
-    <span class="muted">录音音高谱（低音在下）· 竖线 = 小节起点</span>
-    <span class="muted">显示 <span class="num" id="zoomv">16</span> 秒</span>
-    <label class="tog"><input type="checkbox" id="follow" checked> 跟随播放</label>
+    <span class="muted tl-hint">音高谱（低音在下）· 拖竖线改起点 · 拖空白平移 · 双指捏合缩放</span>
+    <span class="muted">视野 <span class="num" id="zoomv">14</span>s</span>
+    <label class="tog"><input type="checkbox" id="noFollow"> 不跟随</label>
+    <span class="tlzoom">
+      <button id="bZOut" title="缩小时间轴（看更宽）">−</button>
+      <button id="bZIn" title="放大时间轴（看更细）">+</button>
+    </span>
   </div>
-  <canvas id="tl" aria-label="时间轴，可拖动小节线"></canvas>
-  <canvas id="ov" aria-label="全曲缩略条"></canvas>
-  <p class="note">小节号 I-n = 第一部分第 n 小节，II-n = 第二部分。时间按剪短中间静音后的录音计（两部分之间只留约 4 秒）。绿色竖线是已确认的小节。</p>
+  <div class="tlwrap">
+    <div class="dragtip" id="dragtip"></div>
+    <canvas id="tl" aria-label="时间轴，可拖动小节线或双指缩放"></canvas>
+  </div>
+  <canvas id="ov" aria-label="全曲缩略条，可滑动跳转"></canvas>
+  <p class="note">小节号 I-n = 第一部分第 n 小节，II-n = 第二部分（含弱起时 I-0 = 弱起）。绿线为已确认固定点；拖动小节线默认只按上方模式平移/伸缩，不再自动重排打乱周围小节。</p>
 </div>
 
-<dialog id="dlg"><p id="dlgmsg">按 Ctrl+C 复制下面的内容：</p><textarea id="dlgtxt" readonly></textarea>
-  <div class="btns" style="margin-top:8px"><button id="dlgClose">关闭</button></div></dialog>
+<!-- 移动端底部拇指操纵坞 -->
+<div class="mdock" id="mdock">
+  <div class="mdock-row r1">
+    <button id="mPrev" aria-label="上一小节">◀</button>
+    <button id="mTap" class="accent tapbtn">● 拍击打点</button>
+    <button id="mConf">✓ 确认</button>
+    <button id="mNext" aria-label="下一小节">▶</button>
+  </div>
+  <div class="mdock-row r2 num">
+    <button data-nudge="-0.25">−0.25</button>
+    <button data-nudge="-0.05">−0.05</button>
+    <button data-nudge="0.05">+0.05</button>
+    <button data-nudge="0.25">+0.25</button>
+    <button id="mPlayFrom" title="从当前小节前1.5秒试听">↺ 听</button>
+    <button id="mUndo" title="撤销">↩</button>
+    <button id="mMore">更多▴</button>
+  </div>
+</div>
+
+<!-- 复制/粘贴对话框 -->
+<dialog id="dlg">
+  <p id="dlgmsg" style="margin:0 0 8px;font-weight:600">内容：</p>
+  <textarea id="dlgtxt"></textarea>
+  <div class="btns" style="margin-top:10px;justify-content:flex-end">
+    <button id="dlgApply" class="primary" style="display:none">确认导入</button>
+    <button id="dlgClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- 快捷跳转小节/段落对话框 -->
+<dialog id="jumpDlg">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong>快速跳转小节 / 段落</strong>
+    <button id="jumpClose">关闭 ✕</button>
+  </div>
+  <div class="jump-input-row">
+    <input type="text" id="jumpIn" placeholder="输入小节号，如 I-72、II-336、II-479…">
+    <button id="jumpGo" class="primary">跳转</button>
+  </div>
+  <div class="jumpgrid" id="jumpList"></div>
+</dialog>
 
 <audio id="au" preload="auto"></audio>
 
@@ -184,11 +365,90 @@ dialog textarea{width:100%;height:50vh;font:12px var(--f-num)}
 (function(){
 const $ = id => document.getElementById(id);
 const au = $("au"), SVGNS = "http://www.w3.org/2000/svg";
-let D = null, B = [], sel = 0, followSel = true, undo = [];
-let spec = [], zoom = 16, viewStart = 0, dragging = null;
-let mode = null, scoreZoom = 1, boxDrag = null, dirty = 0;
-let AM = null, FE = null, TPL0 = null;   // 对齐数据：元信息、每帧特征（Float32，已除以 255）、原始每拍模板
-const LAT = 0.12;   // 拍击延迟补偿（秒）
+let D = null, B = [], sel = 0, undo = [];
+let spec = [], zoom = 14, viewStart = 0, dragging = null;
+const SCORE_ZOOMS = [0.75, 1, 1.35, 1.75, 2.25, 2.8];
+let mode = null, scoreZoomIdx = 1, scoreZoom = 1, boxDrag = null, dirty = 0;
+const isFollowing = () => !$("noFollow").checked;
+let AM = null, FE = null, TPL0 = null;
+const LAT = 0.12;
+const SPEEDS = [0.5, 0.75, 1.0, 1.25, 1.5];
+let speedIdx = 2;
+
+// ---------- 本地实时保存检测（严格仅在 localhost / 局域网 IP 探测，云端沙箱绝不发外部请求） ----------
+const isLocalHost = (() => {
+  const h = location.hostname || "";
+  return h === "localhost" || h === "127.0.0.1" || h === "::1" || h.endsWith(".local")
+      || /^192\.168\./.test(h) || /^10\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+})();
+let localApi = false, saveTimer = null, saving = false;
+
+async function probeLocalApi(){
+  if (!isLocalHost){
+    $("saveBadge").textContent = "云端静态";
+    $("saveBadge").className = "savebadge";
+    $("savenote").textContent = "当前为云端静态页：随时点顶部「复制改动」（只复制你动过的几行）发给助手即可秒同步并刷新本链接；若需完全免导出实时自动落盘，可在电脑运行项目里的「本地实时校对服务.py」（同一 Wi-Fi 下手机也能直连自动保存）。";
+    return false;
+  }
+  try {
+    const r = await fetch("/api/ping", {cache: "no-store"});
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.ok) return false;
+    localApi = true;
+    $("saveBadge").textContent = "本地实时保存 ✓";
+    $("saveBadge").className = "savebadge local";
+    $("savenote").textContent = `已连接本地实时保存服务（自动写入 ${j.file || "小节时间_本地保存.csv"}），每次调整都会自动落盘，刷新或切换电脑/手机自动续接，无需反复导出！`;
+    return true;
+  } catch(e){
+    $("saveBadge").textContent = "纯静态";
+    return false;
+  }
+}
+
+function scheduleLocalSave(){
+  if (!localApi) return;
+  $("saveBadge").textContent = "保存中…";
+  $("saveBadge").className = "savebadge dirty";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushLocalSave, 350);
+}
+
+async function flushLocalSave(){
+  if (!localApi || !D) return;
+  saving = true;
+  try {
+    const r = await fetch("/api/save", {
+      method: "POST",
+      headers: {"Content-Type": "text/csv; charset=utf-8"},
+      body: csvText(),
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
+    dirty = 0;
+    $("saveBadge").textContent = `已保存 ${hm} ✓`;
+    $("saveBadge").className = "savebadge local";
+    setStatus(`已自动保存到本地 (${hm})`, "ok");
+    updateDeltaBtns();
+  } catch(e){
+    $("saveBadge").textContent = "保存失败！";
+    $("saveBadge").className = "savebadge dirty";
+    setStatus("本地自动保存失败：" + e.message, "err");
+  } finally { saving = false; }
+}
+
+async function tryLoadLocalSaved(){
+  if (!localApi) return false;
+  try {
+    const r = await fetch("/api/load", {cache: "no-store"});
+    if (!r.ok) return false;
+    const txt = await r.text();
+    if (!txt || txt.trim().length < 20) return false;
+    applyCsvText(txt, "本地自动保存记录", true);
+    return true;
+  } catch(e){ return false; }
+}
 
 // ---------- 小工具 ----------
 const N = () => B.length;
@@ -199,19 +459,56 @@ function parseT(v){ return v.trim().split(":").reduce((x, p) => x*60 + parseFloa
 function barEnd(i){ return i+1 < N() ? B[i+1].t : D.musicEnd; }
 function barAt(t){ let lo = 0, hi = N()-1; if (t < B[0].t) return 0;
   while (lo < hi){ const m = (lo+hi+1)>>1; if (B[m].t <= t) lo = m; else hi = m-1; } return lo; }
+let toastTimer = null;
 function setStatus(txt, cls){ const s = $("status"); s.textContent = txt; s.className = "status " + (cls||""); }
+function showToast(txt, cls){
+  setStatus(txt, cls);
+  const t = $("toast"); if (!t) return;
+  t.textContent = txt; t.className = "toast show " + (cls||"");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove("show"); }, 2600);
+}
 function edited(b){ return Math.abs(b.t - b.base) > 0.005; }
+// 严格只统计用户手动改动/确认/取消确认/改框的小节，绝不把随动平移或自动重排的未确认小节算进来
+function isUserEdited(b){
+  return (b.anc !== b.anc0) || (b.anc && edited(b)) || !!b.struct || !!b.isNew;
+}
 let labels = [];
 function relabel(){
-  labels = []; let k1 = 0, k2 = 0;
+  labels = []; let k1 = (D && D.firstBar != null ? D.firstBar - 1 : 0), k2 = 0;
   for (const b of B){ if (b.part === 2){ k2++; labels.push("II-" + k2); } else { k1++; labels.push("I-" + k1); } }
 }
 const lab = i => labels[i] || "";
-function markDirty(){ dirty++; setStatus(`有 ${dirty} 处改动还没导出`, "warn"); }
+
+function changedBarsCount(){
+  let c = 0;
+  for (let k = 0; k < N(); k++){
+    if (isUserEdited(B[k])) c++;
+  }
+  if (D && N() !== D.bars.length && c === 0) c = Math.abs(N() - D.bars.length);
+  return c;
+}
+function updateDeltaBtns(){
+  const n = changedBarsCount();
+  const txtTop = n > 0 ? `复制改动(${n})` : "复制改动";
+  $("bCopyDeltaTop").textContent = txtTop;
+  $("bCopyDelta").textContent = n > 0 ? `复制改动（${n}处，发给助手）` : "复制改动（发给助手）";
+  if (!localApi){
+    $("saveBadge").textContent = n > 0 ? `未同步 ${n}` : "云端静态";
+    $("saveBadge").className = n > 0 ? "savebadge dirty" : "savebadge";
+  }
+}
+function markDirty(){
+  const n = changedBarsCount();
+  dirty = n;
+  updateDeltaBtns();
+  if (localApi) scheduleLocalSave();
+  else setStatus(n > 0 ? `已手动改动 ${n} 处（点「复制改动」发给助手）` : "当前无未同步改动", n > 0 ? "warn" : "ok");
+}
 
 // ---------- 撤销 ----------
 function snapshot(){ undo.push({B: B.map(b => ({...b})), sel}); if (undo.length > 120) undo.shift(); }
-function doUndo(){ const u = undo.pop(); if (!u) return; B = u.B; sel = Math.min(u.sel, N()-1); relabel(); changed(true); }
+function doUndo(){ const u = undo.pop(); if (!u) return; B = u.B; sel = Math.min(u.sel, N()-1); if (au.paused && B[sel]) au.currentTime = Math.max(0, B[sel].t + 0.002); lastBar = sel; relabel(); markDirty(); changed(true); }
 
 // ---------- 时间编辑 ----------
 function moveBar(i, tNew, link){
@@ -219,7 +516,6 @@ function moveBar(i, tNew, link){
   const lo = i > 0 ? B[i-1].t + MIN : 0, hi = i+1 < n ? B[i+1].t - MIN : D.musicEnd - MIN;
   if (link === "one"){ B[i].t = Math.min(hi, Math.max(lo, tNew)); return; }
   if (link === "shift"){
-    // 后面到下一个确认点为止整体平移；前面到上一个确认点为止，挤不下时按比例压缩（不会"没有空间"）
     let a = -1; for (let k = i-1; k >= 0; k--) if (B[k].anc){ a = k; break; }
     let z = n;  for (let k = i+1; k < n; k++) if (B[k].anc){ z = k; break; }
     const ta = a >= 0 ? B[a].t : 0, tz = z < n ? B[z].t : D.musicEnd, old = B[i].t;
@@ -229,7 +525,7 @@ function moveBar(i, tNew, link){
     const d = tNew - old;
     for (let k = i; k < z; k++) B[k].t += d;
     const lastT = z-1 > i ? B[z-1].t : tNew;
-    if (z-1 > i && lastT > tz - MIN){    // 撞到下一个确认点：i 之后的按比例压进去
+    if (z-1 > i && lastT > tz - MIN){
       const span = lastT - tNew;
       for (let k = i+1; k < z; k++) B[k].t = tNew + (B[k].t - tNew) * (tz - MIN - tNew) / Math.max(1e-6, span);
     }
@@ -243,29 +539,36 @@ function moveBar(i, tNew, link){
   for (let k = i+1; k < z; k++) B[k].t = tNew + (B[k].t-old) * (tz-tNew) / Math.max(1e-6, tz-old);
   B[i].t = tNew;
 }
-function commitMove(i, tNew){ snapshot(); moveBar(i, tNew, $("linkMode").value); B[i].anc = true; afterAnchor(i); markDirty(); changed(); }
+function commitMove(i, tNew){
+  snapshot();
+  moveBar(i, tNew, $("linkMode").value);
+  B[i].anc = true;
+  afterAnchor(i);
+  if (au.paused) au.currentTime = Math.max(0, B[i].t + 0.002);
+  sel = i; lastBar = i;
+  markDirty(); changed();
+}
 function afterAnchor(i){ if ($("autoRe").checked && AM) realignAround(i, true); }
-function changed(rebuildScore){ renderEdits(); renderSel(); drawTL(); drawOV(); drawBoxes(); }
+function changed(){ renderEdits(); renderSel(); drawTL(); drawOV(); drawBoxes(); }
 
 // ---------- 小节结构编辑 ----------
 function sameRow(a, b){ return a.p === b.p && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.5 * Math.min(a.y1-a.y0, b.y1-b.y0); }
 function mergeNext(){
   const i = sel; if (i+1 >= N()) return;
   const a = B[i], b = B[i+1];
-  if (!sameRow(a, b)){ setStatus("下一小节不在同一行，不能合并；多出来的小节请用「删除」", "err"); return; }
+  if (!sameRow(a, b)){ setStatus("下一小节不在同一行，不能合并；多余小节请用「删除」", "err"); return; }
   snapshot();
   a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1);
   a.struct = true; a.tp = (a.tp || []).concat(b.tp || []);
   B.splice(i+1, 1); relabel(); markDirty(); changed(); showBar(i);
-  setStatus(`已合并：${lab(i)}（后面的小节号都减了一）`, "ok");
+  setStatus(`已合并：${lab(i)}`, "ok");
 }
 function deleteBar(){
   const i = sel; if (N() <= 1) return;
   snapshot(); const L = lab(i);
-  // 左右相邻、同一行的小节把空出的地方补上（删掉的是一条假小节线两边之一时，阴影不会断）
   const b = B[i];
   if (i > 0 && sameRow(B[i-1], b) && Math.abs(B[i-1].x1 - b.x0) < 2){ B[i-1].x1 = b.x1; B[i-1].struct = true; }
-  B.splice(i, 1); sel = Math.max(0, i-1); relabel(); markDirty(); changed(); showBar(sel);
+  B.splice(i, 1); sel = Math.max(0, i-1); if (au.paused && B[sel]) au.currentTime = Math.max(0, B[sel].t + 0.002); lastBar = sel; relabel(); markDirty(); changed(); showBar(sel);
   setStatus(`已删除 ${L}`, "ok");
 }
 function splitAt(i, x){
@@ -273,16 +576,15 @@ function splitAt(i, x){
   if (x <= b.x0 + 3 || x >= b.x1 - 3){ setStatus("拆分点要落在这个小节框里面", "err"); return; }
   snapshot();
   const f = (x - b.x0) / (b.x1 - b.x0), t1 = barEnd(i);
-  const nb = {...b, n: null, x0: x, t: b.t + (t1 - b.t) * f, anc: false, struct: true, isNew: true, ch: "", base: b.t + (t1 - b.t) * f};
+  const nb = {...b, n: null, x0: x, t: b.t + (t1 - b.t) * f, anc: false, anc0: false, struct: true, isNew: true, ch: "", base: b.t + (t1 - b.t) * f};
   const tp = b.tp || [], L = tp.length;
   if (L >= 2){ const cut = Math.min(L-1, Math.max(1, Math.round(f * L))); nb.tp = tp.slice(cut); b.tp = tp.slice(0, cut); }
   else { nb.tp = tp.slice(); }
   b.x1 = x; b.struct = true;
-  B.splice(i+1, 0, nb); relabel(); sel = i+1; markDirty(); changed(); showBar(sel);
-  setStatus(`已拆成 ${lab(i)} 和 ${lab(i+1)}（后面的小节号都加了一）；新小节的时间是按位置估的，请在时间轴上对准`, "ok");
+  B.splice(i+1, 0, nb); relabel(); sel = i+1; if (au.paused && B[sel]) au.currentTime = Math.max(0, B[sel].t + 0.002); lastBar = sel; markDirty(); changed(); showBar(sel);
+  setStatus(`已拆成 ${lab(i)} 和 ${lab(i+1)}`, "ok");
 }
 function insertBox(p, x0, y0, x1, y1){
-  // 按 页 → 行 → 横坐标 找插入的位置
   let at = 0;
   for (let k = 0; k < N(); k++){
     const b = B[k];
@@ -294,45 +596,54 @@ function insertBox(p, x0, y0, x1, y1){
   const prev = at > 0 ? B[at-1] : null, nextT = at < N() ? B[at].t : D.musicEnd;
   const t = prev ? prev.t + (nextT - prev.t) / 2 : Math.max(0, nextT - 2);
   const part = prev ? prev.part : 1;
-  const nbx = {n: null, p, x0, x1, y0, y1, t, base: t, anc: false, struct: true, isNew: true, ch: "", part};
+  const nbx = {n: null, p, x0, x1, y0, y1, t, base: t, anc: false, anc0: false, struct: true, isNew: true, ch: "", part};
   nbx.tp = tplFromGeometry(nbx);
   B.splice(at, 0, nbx);
-  relabel(); sel = at; markDirty(); changed(); showBar(sel);
-  setStatus(`已补上 ${lab(at)}（后面的小节号都加了一）；时间是估的，请在时间轴上对准`, "ok");
+  relabel(); sel = at; if (au.paused && B[sel]) au.currentTime = Math.max(0, B[sel].t + 0.002); lastBar = sel; markDirty(); changed(); showBar(sel);
+  setStatus(`已补上 ${lab(at)}`, "ok");
 }
 function setMode(m){
   mode = m;
   $("bSplit").classList.toggle("on", m === "split"); $("bNew").classList.toggle("on", m === "new");
   const h = $("modehint");
-  if (m === "split"){ h.textContent = "拆分：在谱面上要拆开的位置点一下（Esc 取消）"; h.style.display = "block"; }
-  else if (m === "new"){ h.textContent = "补小节：在谱面上拖出一个框（Esc 取消）"; h.style.display = "block"; }
+  if (m === "split"){ h.textContent = "拆分模式：在谱面上要拆开的位置点一下（再次点击取消）"; h.style.display = "block"; closeSheet(); }
+  else if (m === "new"){ h.textContent = "补小节模式：在谱面上拖出一个框"; h.style.display = "block"; closeSheet(); }
   else h.style.display = "none";
+  $("ovl").classList.toggle("capture", !!m);
   $("ovl").style.cursor = m ? "crosshair" : "default";
 }
 
 // ---------- 谱面 ----------
 let curPage = 0;
 function pageSize(){ return [D.pageWidth, D.pageHeight]; }
+function isMobile(){ return window.innerWidth <= 900; }
 function layoutScore(){
+  if (!D) return;
   const [W, H] = pageSize(), sc = $("score"), pw = $("pagewrap");
-  const h = Math.min(sc.clientHeight, (sc.clientWidth - 2) * H / W) * scoreZoom;
-  pw.style.height = h + "px"; pw.style.width = (h * W / H) + "px";
+  if (isMobile()){
+    // 手机竖屏：1× 时铺满宽度方便看音符，放大时按倍数放大并支持单指滑动
+    const baseW = Math.max(200, sc.clientWidth - 2);
+    const w = baseW * scoreZoom;
+    pw.style.width = w + "px"; pw.style.height = (w * H / W) + "px";
+  } else {
+    const h = Math.min(sc.clientHeight, (sc.clientWidth - 2) * H / W) * scoreZoom;
+    pw.style.height = h + "px"; pw.style.width = (h * W / H) + "px";
+  }
   $("ovl").setAttribute("viewBox", `0 0 ${W} ${H}`);
 }
 function showBar(i){
   const b = B[i]; if (!b) return;
-  if (curPage !== b.p){ curPage = b.p; $("page").src = `p${String(b.p).padStart(3,"0")}.png`; $("pg").textContent = `PDF 第 ${b.p} 页`; }
+  if (curPage !== b.p){ curPage = b.p; $("page").src = `p${String(b.p).padStart(3,"0")}.png`; $("pg").textContent = `p.${b.p}`; }
   drawBoxes();
-  // 放大时把选中的小节滚到视野里
   const sc = $("score"), pw = $("pagewrap"), [W, H] = pageSize();
-  if (scoreZoom > 1){
+  if (scoreZoom > 1 || isMobile()){
     const k = pw.clientHeight / H, cx = (b.x0+b.x1)/2*k, cy = (b.y0+b.y1)/2*k;
     const vx = sc.scrollLeft, vy = sc.scrollTop, vw = sc.clientWidth, vh = sc.clientHeight;
-    if (cx < vx + 40 || cx > vx + vw - 40) sc.scrollLeft = cx - vw/2;
-    if (cy < vy + 40 || cy > vy + vh - 40 || (b.y1-b.y0)*k > vh) sc.scrollTop = Math.max(0, b.y0*k - 30);
+    if (cx < vx + 36 || cx > vx + vw - 36) sc.scrollLeft = Math.max(0, cx - vw/2);
+    if (cy < vy + 30 || cy > vy + vh - 30 || (b.y1-b.y0)*k > vh) sc.scrollTop = Math.max(0, b.y0*k - 24);
   }
 }
-function unitsPerPx(){ const [W] = pageSize(); return W / $("pagewrap").clientWidth; }
+function unitsPerPx(){ const [W] = pageSize(); return W / Math.max(1, $("pagewrap").clientWidth); }
 function drawBoxes(){
   if (!D) return;
   const svg = $("ovl"); svg.textContent = "";
@@ -353,23 +664,25 @@ function drawBoxes(){
   if (b.p !== curPage) return;
   const r = document.createElementNS(SVGNS, "rect");
   r.setAttribute("x", b.x0); r.setAttribute("y", b.y0 - pad); r.setAttribute("width", b.x1-b.x0); r.setAttribute("height", b.y1-b.y0+2*pad);
-  r.setAttribute("fill", "var(--shade)"); r.setAttribute("stroke", "var(--edited)"); r.setAttribute("stroke-width", 1.5);
+  r.setAttribute("fill", "var(--shade)"); r.setAttribute("stroke", "var(--edited)"); r.setAttribute("stroke-width", 1.8);
   r.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(r);
   const t = document.createElementNS(SVGNS, "text");
   t.setAttribute("x", b.x0 + 3*u); t.setAttribute("y", b.y0 - pad - 3*u); t.setAttribute("font-size", 13*u); t.setAttribute("font-weight", 600);
   t.setAttribute("fill", "var(--accent)"); t.setAttribute("font-family", "IBM Plex Mono, monospace"); t.textContent = lab(sel); svg.appendChild(t);
-  // 四条边的拖动把手（透明的宽条 + 中间一个小方块）
-  const hw = 7*u, H = b.y1-b.y0+2*pad, Wd = b.x1-b.x0;
-  const hs = [["l", b.x0-hw, b.y0-pad, 2*hw, H, "ew-resize"], ["r", b.x1-hw, b.y0-pad, 2*hw, H, "ew-resize"],
-              ["t", b.x0, b.y0-pad-hw, Wd, 2*hw, "ns-resize"], ["b", b.x0, b.y1+pad-hw, Wd, 2*hw, "ns-resize"]];
-  for (const [e, x, y, w, h, cur] of hs){
-    const g = document.createElementNS(SVGNS, "rect");
-    g.setAttribute("x", x); g.setAttribute("y", y); g.setAttribute("width", Math.max(1,w)); g.setAttribute("height", Math.max(1,h));
-    g.setAttribute("fill", "transparent"); g.style.cursor = cur; g.dataset.edge = e; svg.appendChild(g);
-    const k = document.createElementNS(SVGNS, "rect"), s = 8*u;
-    const cx = e === "l" ? b.x0 : e === "r" ? b.x1 : (b.x0+b.x1)/2, cy = e === "t" ? b.y0-pad : e === "b" ? b.y1+pad : (b.y0+b.y1)/2;
-    k.setAttribute("x", cx - s/2); k.setAttribute("y", cy - s/2); k.setAttribute("width", s); k.setAttribute("height", s);
-    k.setAttribute("fill", "var(--edited)"); k.setAttribute("pointer-events", "none"); svg.appendChild(k);
+  // 仅勾选「允许拖动小节框边缘」时才显示四边把手（手机端默认关闭，避免放大划谱时误触改框）
+  if ($("editBox").checked){
+    const hw = (isMobile() ? 12 : 7)*u, H = b.y1-b.y0+2*pad, Wd = b.x1-b.x0;
+    const hs = [["l", b.x0-hw, b.y0-pad, 2*hw, H, "ew-resize"], ["r", b.x1-hw, b.y0-pad, 2*hw, H, "ew-resize"],
+                ["t", b.x0, b.y0-pad-hw, Wd, 2*hw, "ns-resize"], ["b", b.x0, b.y1+pad-hw, Wd, 2*hw, "ns-resize"]];
+    for (const [e, x, y, w, h, cur] of hs){
+      const g = document.createElementNS(SVGNS, "rect");
+      g.setAttribute("x", x); g.setAttribute("y", y); g.setAttribute("width", Math.max(1,w)); g.setAttribute("height", Math.max(1,h));
+      g.setAttribute("fill", "transparent"); g.style.cursor = cur; g.dataset.edge = e; svg.appendChild(g);
+      const k = document.createElementNS(SVGNS, "rect"), s = 8*u;
+      const cx = e === "l" ? b.x0 : e === "r" ? b.x1 : (b.x0+b.x1)/2, cy = e === "t" ? b.y0-pad : e === "b" ? b.y1+pad : (b.y0+b.y1)/2;
+      k.setAttribute("x", cx - s/2); k.setAttribute("y", cy - s/2); k.setAttribute("width", s); k.setAttribute("height", s);
+      k.setAttribute("fill", "var(--edited)"); k.setAttribute("pointer-events", "none"); svg.appendChild(k);
+    }
   }
   if (boxDrag && boxDrag.rect){
     const q = boxDrag.rect, rr = document.createElementNS(SVGNS, "rect");
@@ -384,6 +697,7 @@ function svgPt(ev){ const r = $("ovl").getBoundingClientRect(), [W, H] = pageSiz
 function hitBar(x, y){ let best = -1;
   for (let k = 0; k < N(); k++){ const c = B[k]; if (c.p === curPage && x >= c.x0 && x < c.x1 && y >= c.y0 - 40 && y <= c.y1 + 40){ best = k; break; } }
   return best; }
+let scoreTap = null;
 $("ovl").addEventListener("pointerdown", ev => {
   if (!D) return;
   const [x, y] = svgPt(ev), edge = ev.target.dataset && ev.target.dataset.edge;
@@ -391,15 +705,15 @@ $("ovl").addEventListener("pointerdown", ev => {
   if (mode === "new"){ boxDrag = {rect: {x0: x, y0: y, x1: x, y1: y}}; $("ovl").setPointerCapture(ev.pointerId); return; }
   if (edge){
     const b = B[sel], saved = B.map(c => ({...c}));
-    // 同一行系统里的小节（上下边一起改）、共用左右边的相邻小节
     const row = []; for (let k = 0; k < N(); k++) if (B[k].p === b.p && Math.abs(B[k].y0-b.y0) < 2 && Math.abs(B[k].y1-b.y1) < 2) row.push(k);
     const left = sel > 0 && B[sel-1].p === b.p && Math.abs(B[sel-1].x1 - b.x0) < 2 ? sel-1 : -1;
     const right = sel+1 < N() && B[sel+1].p === b.p && Math.abs(B[sel+1].x0 - b.x1) < 2 ? sel+1 : -1;
-    boxDrag = {edge, saved, row, left, right}; $("ovl").setPointerCapture(ev.pointerId); return;
+    boxDrag = {edge, saved, row, left, right}; $("ovl").classList.add("capture"); $("ovl").setPointerCapture(ev.pointerId); return;
   }
-  const k = hitBar(x, y); if (k >= 0) select(k, true);
+  scoreTap = {x: ev.clientX, y: ev.clientY, sx: x, sy: y};
 });
 $("ovl").addEventListener("pointermove", ev => {
+  if (scoreTap && Math.hypot(ev.clientX - scoreTap.x, ev.clientY - scoreTap.y) > 8) scoreTap = null;
   if (!boxDrag) return;
   const [x, y] = svgPt(ev);
   if (boxDrag.rect){ boxDrag.rect.x1 = x; boxDrag.rect.y1 = y; drawBoxes(); return; }
@@ -415,233 +729,599 @@ $("ovl").addEventListener("pointermove", ev => {
   drawBoxes();
 });
 $("ovl").addEventListener("pointerup", ev => {
-  if (!boxDrag) return; const bd = boxDrag; boxDrag = null;
+  if (scoreTap){ const st = scoreTap; scoreTap = null; const k = hitBar(st.sx, st.sy); if (k >= 0) jumpToBar(k); return; }
+  if (!boxDrag) return; const bd = boxDrag; boxDrag = null; $("ovl").classList.remove("capture");
   if (bd.rect){ const q = bd.rect; setMode(null);
     const x0 = Math.min(q.x0,q.x1), x1 = Math.max(q.x0,q.x1), y0 = Math.min(q.y0,q.y1) + 10, y1 = Math.max(q.y0,q.y1) - 10;
     if (x1 - x0 < 8 || y1 - y0 < 8){ drawBoxes(); setStatus("框太小，没有补", "warn"); return; }
     insertBox(curPage, x0, y0, x1, y1); return; }
+  const sb = bd.saved[sel], nb = B[sel];
+  const movedBox = Math.abs(nb.x0 - sb.x0) >= 2 || Math.abs(nb.x1 - sb.x1) >= 2 || Math.abs(nb.y0 - sb.y0) >= 2 || Math.abs(nb.y1 - sb.y1) >= 2;
+  if (!movedBox){ B = bd.saved; drawBoxes(); return; }
   const cur = B; B = bd.saved; snapshot(); B = cur;
-  const ks = new Set([sel, bd.left, bd.right, ...(($("sysY").checked && (bd.edge === "t" || bd.edge === "b")) ? bd.row : [])]);
+  const ks = new Set([sel]);
+  if (bd.edge === "l" && bd.left >= 0) ks.add(bd.left);
+  if (bd.edge === "r" && bd.right >= 0) ks.add(bd.right);
+  if ($("sysY").checked && (bd.edge === "t" || bd.edge === "b")) for (const k of bd.row) ks.add(k);
   for (const k of ks) if (k >= 0 && B[k]) B[k].struct = true;
   markDirty(); changed();
 });
-$("bZoom").onclick = () => { scoreZoom = scoreZoom === 1 ? 1.8 : scoreZoom === 1.8 ? 2.8 : 1;
-  $("bZoom").textContent = scoreZoom === 2.8 ? "缩回谱面" : "放大谱面"; layoutScore(); showBar(sel); };
+function setScoreZoom(idx){
+  scoreZoomIdx = Math.max(0, Math.min(SCORE_ZOOMS.length - 1, idx));
+  scoreZoom = SCORE_ZOOMS[scoreZoomIdx];
+  const txt = (scoreZoom === 1 ? "1×" : scoreZoom + "×");
+  $("mZoomReset").textContent = txt;
+  $("bZoomReset").textContent = txt;
+  $("mZoomOut").disabled = scoreZoomIdx === 0;
+  $("mZoomIn").disabled = scoreZoomIdx === SCORE_ZOOMS.length - 1;
+  $("bZoomOut").disabled = scoreZoomIdx === 0;
+  $("bZoomIn").disabled = scoreZoomIdx === SCORE_ZOOMS.length - 1;
+  layoutScore(); showBar(sel);
+}
+$("bZoomOut").onclick = () => setScoreZoom(scoreZoomIdx - 1);
+$("bZoomIn").onclick = () => setScoreZoom(scoreZoomIdx + 1);
+$("bZoomReset").onclick = () => setScoreZoom(1);
+$("mZoomOut").onclick = () => setScoreZoom(scoreZoomIdx - 1);
+$("mZoomIn").onclick = () => setScoreZoom(scoreZoomIdx + 1);
+$("mZoomReset").onclick = () => setScoreZoom(1);
 $("allBoxes").onchange = drawBoxes;
+$("editBox").onchange = drawBoxes;
 
-// ---------- 检查面板 ----------
+// ---------- 移动端抽屉与快捷跳转 ----------
+function openSheet(){ $("panel").classList.add("open"); $("sheetBack").classList.add("open"); }
+function closeSheet(){ $("panel").classList.remove("open"); $("sheetBack").classList.remove("open"); }
+$("mMore").onclick = openSheet;
+$("bCloseSheet").onclick = closeSheet;
+$("sheetBack").onclick = closeSheet;
+
+function openJump(){
+  if (!D) return;
+  const list = $("jumpList"); list.textContent = "";
+  for (const s of D.sections){
+    const btn = document.createElement("button");
+    const k = B.findIndex(b => b.n != null && b.n >= s.a);
+    const lb = k >= 0 ? lab(k) : s.a;
+    btn.innerHTML = `<span>${s.title}</span><span class="muted num">${lb} · ${k>=0 ? fmtClip(B[k].t) : ""}</span>`;
+    btn.onclick = () => { if (k >= 0) jumpToBar(k); $("jumpDlg").close(); };
+    list.appendChild(btn);
+  }
+  $("jumpIn").value = "";
+  $("jumpDlg").showModal();
+  if (!isMobile()) $("jumpIn").focus();
+}
+function doJumpInput(){
+  const raw = $("jumpIn").value.trim().toUpperCase();
+  if (!raw) return;
+  let idx = labels.findIndex(x => x.toUpperCase() === raw);
+  if (idx < 0 && /^\d+$/.test(raw)){
+    const num = +raw;
+    idx = labels.findIndex(x => x === "II-" + num);
+    if (idx < 0) idx = labels.findIndex(x => x === "I-" + num);
+    if (idx < 0) idx = Math.min(N()-1, Math.max(0, num));
+  }
+  if (idx >= 0){ jumpToBar(idx); $("jumpDlg").close(); }
+  else setStatus("未找到小节：" + raw, "err");
+}
+$("bJump").onclick = openJump;
+$("jumpClose").onclick = () => $("jumpDlg").close();
+$("jumpGo").onclick = doJumpInput;
+$("jumpIn").addEventListener("keydown", ev => { if (ev.key === "Enter") doJumpInput(); });
+
+// ---------- 播放头即当前小节（取消单独选中固定小节） ----------
 function sectionOf(i){ let n = null; for (let k = i; k >= 0; k--) if (B[k].n != null){ n = B[k].n; break; }
   let s = null; if (n == null) return null; for (const x of D.sections) if (n >= x.a && n <= x.b) s = x; return s; }
 function labN(n){ const k = B.findIndex(b => b.n != null && b.n >= n); return k >= 0 ? lab(k) : n; }
-function select(i, seek){
-  sel = Math.max(0, Math.min(N()-1, i)); followSel = false;
-  if (seek){ au.currentTime = Math.max(0, B[sel].t); }
-  renderSel(); showBar(sel); drawTL(true);
+function jumpToBar(i, recenter){
+  sel = Math.max(0, Math.min(N()-1, i));
+  lastBar = sel;
+  au.currentTime = Math.max(0, B[sel].t + 0.002);
+  renderSel(); showBar(sel); drawTL(recenter !== false); drawOV();
 }
+function select(i){ jumpToBar(i, true); }
 function renderSel(){
   const b = B[sel], s = sectionOf(sel);
-  $("selbar").textContent = lab(sel);
+  const L = lab(sel), dur = (barEnd(sel) - b.t).toFixed(2);
+  $("selbar").textContent = L;
   $("sec").textContent = s ? `${s.title} · ${labN(s.a)}–${labN(s.b)}` : "";
   $("selch").textContent = b.ch || "—";
   $("selabs").textContent = fmtAbs(b.t);
-  $("seldur").textContent = (barEnd(sel) - b.t).toFixed(2) + " 秒";
+  $("seldur").textContent = dur + " 秒";
   const d = b.t - b.base;
-  $("selbase").textContent = fmtAbs(b.base) + (Math.abs(d) > 0.005 ? `（已移 ${d>0?"+":""}${d.toFixed(2)}）` : "");
+  $("selbase").textContent = fmtAbs(b.base) + (Math.abs(d) > 0.005 ? `（移 ${d>0?"+":""}${d.toFixed(2)}s）` : "");
   let f = ""; if (b.anc) f += '<span class="chip anchor">已确认</span> ';
-  else if (Math.abs(d) > 0.005) f += '<span class="chip edited">已改时间</span> ';
+  else if (b.anc0) f += '<span class="chip edited">已取消确认</span> ';
+  else if (Math.abs(d) > 0.005) f += '<span class="chip edited">自动重排</span> ';
   if (b.isNew) f += '<span class="chip newb">新小节</span>'; else if (b.struct) f += '<span class="chip newb">改过小节</span>';
   $("selflag").innerHTML = f;
+
+  // 同步移动端 HUD 与确认按钮状态
+  $("mBar").textContent = L + (b.anc ? " ✓" : "");
+  $("mCh").textContent = b.ch || "—";
+  $("mDur").textContent = dur + "s";
+  $("mConf").classList.toggle("confirm-on", !!b.anc);
+  $("mConf").textContent = b.anc ? "✓ 已确认" : "✓ 确认";
 }
 function renderEdits(){
   const el = $("edits"); el.textContent = "";
-  const list = []; for (let k = 0; k < N(); k++){ const b = B[k]; if (b.struct || b.isNew) list.push([k, "s"]); else if (b.anc && !b.anc0) list.push([k, "a"]); else if (edited(b) && !b.anc0) list.push([k, "e"]); }
-  if (!list.length){ el.innerHTML = '<span class="note">还没有改动（这次打开以后）</span>'; return; }
+  const list = [];
+  for (let k = 0; k < N(); k++){
+    const b = B[k];
+    if (!isUserEdited(b)) continue;
+    if (b.struct || b.isNew) list.push([k, "s"]);
+    else if (b.anc) list.push([k, "a"]);
+    else list.push([k, "e"]);
+  }
+  if (!list.length){ el.innerHTML = '<span class="note">还没有手动改动</span>'; return; }
   for (const [k, c] of list.slice(-300)){ const b = document.createElement("button"); b.textContent = lab(k); b.className = c;
-    b.onclick = () => select(k, true); el.appendChild(b); }
+    b.onclick = () => { jumpToBar(k); closeSheet(); }; el.appendChild(b); }
 }
 
-// ---------- 时间轴 ----------
+// ---------- 时间轴（增强触屏：24px 命中 + 顶部抓手 + 单指平移 + 双指缩放 + 悬浮读数） ----------
 const tl = $("tl"), ov = $("ov");
 function fit(c){ const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   if (c.width !== Math.round(r.width*dpr) || c.height !== Math.round(r.height*dpr)){ c.width = Math.round(r.width*dpr); c.height = Math.round(r.height*dpr); }
   const g = c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return [g, r.width, r.height]; }
 function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setZoom(z2, centerT){
+  z2 = Math.min(120, Math.max(3.5, z2));
+  if (centerT != null) viewStart = centerT - (centerT - viewStart) * z2 / zoom;
+  else viewStart += (zoom - z2) * 0.35;
+  zoom = z2; $("zoomv").textContent = Math.round(zoom);
+  drawTL(); drawOV();
+}
 function drawTL(recenter){
   if (!D) return;
   const [g, W, H] = fit(tl), t = au.currentTime;
-  if ($("follow").checked && !au.paused && !dragging) viewStart = t - zoom*0.3;
+  if (isFollowing() && !au.paused && !dragging && !panning) viewStart = t - zoom*0.3;
   if (recenter) viewStart = B[sel].t - zoom*0.3;
   viewStart = Math.max(-1, Math.min(D.musicEnd + 4 - zoom, viewStart));
   const pps = W / zoom, X = s => (s - viewStart) * pps;
   g.fillStyle = css("--spec-bg"); g.fillRect(0, 0, W, H);
-  const SH = H - 34, sp = D.spec;
+  const SH = H - 28, topPad = 24, sp = D.spec;
   const k0 = Math.max(0, Math.floor(viewStart / sp.sec)), k1 = Math.min(sp.tiles-1, Math.floor((viewStart+zoom) / sp.sec));
   for (let k = k0; k <= k1; k++){ const im = spec[k]; if (!im || !im.complete) continue;
-    g.drawImage(im, X(k*sp.sec), 22, sp.sec*pps, SH-22); }
-  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1; g.beginPath();
+    g.drawImage(im, X(k*sp.sec), topPad, sp.sec*pps, SH-topPad); }
+  g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1; g.beginPath();
   const f = D.envFps; for (let i = Math.max(0, Math.floor(viewStart*f)); i < Math.min(D.env.length, (viewStart+zoom)*f); i++){
-    const x = X(i/f), y = H - 4 - D.env[i]/70*26; i === Math.floor(viewStart*f) ? g.moveTo(x,y) : g.lineTo(x,y); }
+    const x = X(i/f), y = H - 3 - D.env[i]/70*22; i === Math.floor(viewStart*f) ? g.moveTo(x,y) : g.lineTo(x,y); }
   g.stroke();
-  g.fillStyle = "rgba(255,255,255,.5)"; g.font = "11px IBM Plex Mono, monospace";
+  g.fillStyle = "rgba(255,255,255,.55)"; g.font = "10.5px IBM Plex Mono, monospace";
   const step = zoom > 40 ? 10 : zoom > 16 ? 5 : 1;
   for (let s = Math.ceil(viewStart/step)*step; s < viewStart+zoom; s += step){ const x = X(s); g.fillRect(x, SH, 1, 4);
-    if (s % (step*(zoom>16?1:2)) === 0) g.fillText(fmtAbs(s).slice(2,-3), x+2, SH+14); }
+    if (s % (step*(zoom>16?1:2)) === 0) g.fillText(fmtAbs(s).slice(2,-3), x+2, SH+13); }
   const a = barAt(viewStart), z = barAt(viewStart+zoom);
   for (let k = a; k <= Math.min(N()-1, z+1); k++){
-    const b = B[k], x = X(b.t); if (x < -20 || x > W+20) continue;
-    g.strokeStyle = b.anc ? css("--anchor") : b.isNew ? css("--newbar") : edited(b) ? css("--edited") : "rgba(255,120,90,.9)";
+    const b = B[k], x = X(b.t); if (x < -28 || x > W+28) continue;
+    const col = b.anc ? css("--anchor") : b.isNew ? css("--newbar") : edited(b) ? css("--edited") : "rgba(255,120,90,.92)";
+    g.strokeStyle = col;
     g.lineWidth = k === sel ? 3 : 1.5;
-    g.beginPath(); g.moveTo(x, 18); g.lineTo(x, SH); g.stroke();
+    g.beginPath(); g.moveTo(x, topPad - 4); g.lineTo(x, SH); g.stroke();
     if (edited(b)){ const xb = X(b.base); g.strokeStyle = "rgba(255,255,255,.25)"; g.setLineDash([3,3]);
-      g.beginPath(); g.moveTo(xb, 22); g.lineTo(xb, SH); g.stroke(); g.setLineDash([]); }
-    g.fillStyle = k === sel ? "#fff" : "rgba(255,255,255,.8)"; g.font = (k===sel?"600 ":"")+"12px IBM Plex Mono, monospace";
-    g.fillText(lab(k), x+3, 14);
+      g.beginPath(); g.moveTo(xb, topPad); g.lineTo(xb, SH); g.stroke(); g.setLineDash([]); }
+    // 顶部可抓取小圆标（选中时高亮，手指极易抓握）
+    const lbl = lab(k);
+    g.font = (k===sel ? "700 " : "") + "11.5px IBM Plex Mono, monospace";
+    if (k === sel){
+      const tw = g.measureText(lbl).width + 10;
+      g.fillStyle = col; g.beginPath();
+      if (g.roundRect) g.roundRect(x - tw/2, 2, tw, 18, 9); else g.rect(x - tw/2, 2, tw, 18);
+      g.fill();
+      g.fillStyle = "#fff"; g.fillText(lbl, x - tw/2 + 5, 15);
+    } else {
+      g.fillStyle = "rgba(255,255,255,.85)"; g.fillText(lbl, x+3, 15);
+    }
   }
-  const xp = X(t); g.fillStyle = css("--play"); g.fillRect(xp-1, 0, 2, H);
+  const xp = X(t); g.fillStyle = css("--play"); g.fillRect(xp-1, 0, 2.2, H);
 }
 function drawOV(){
   if (!D) return;
   const [g, W, H] = fit(ov), T = D.musicEnd + 6, X = s => s / T * W;
   g.clearRect(0,0,W,H);
   for (let k = 0; k < N(); k++){ const b = B[k];
-    if (b.anc || edited(b) || b.struct){ g.fillStyle = b.struct ? css("--newbar") : b.anc ? css("--anchor") : css("--edited"); g.fillRect(X(b.t)-1, 4, 2, H-8); } }
-  g.strokeStyle = css("--muted"); g.strokeRect(X(viewStart), 1, Math.max(2, X(zoom)), H-2);
-  g.fillStyle = css("--play"); g.fillRect(X(au.currentTime)-1, 0, 2, H);
+    if (b.anc || edited(b) || b.struct){ g.fillStyle = b.struct ? css("--newbar") : b.anc ? css("--anchor") : css("--edited"); g.fillRect(X(b.t)-1, 3, 2, H-6); } }
+  g.strokeStyle = css("--muted"); g.lineWidth = 1.5; g.strokeRect(X(viewStart), 1, Math.max(4, X(zoom)), H-2);
+  g.fillStyle = css("--play"); g.fillRect(X(au.currentTime)-1, 0, 2.5, H);
 }
 function tlTime(ev){ const r = tl.getBoundingClientRect(); return viewStart + (ev.clientX - r.left) / r.width * zoom; }
+
+// 多点触控支持：拖动竖线 / 单指平移 / 点击跳转 / 双指捏合缩放
+const activePtrs = new Map();
+let panning = null, pinching = null;
+
+function showDragTip(k){
+  const b = B[k], d = b.t - b.base;
+  const tip = $("dragtip");
+  tip.textContent = `${lab(k)}  ${fmtAbs(b.t)}  (${d>=0?"+":""}${d.toFixed(2)}s)`;
+  tip.style.display = "block";
+}
+function hideDragTip(){ $("dragtip").style.display = "none"; }
+
 tl.addEventListener("pointerdown", ev => {
+  if (!D) return;
+  activePtrs.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  tl.setPointerCapture(ev.pointerId);
+
+  // 第二根手指按下 -> 进入双指缩放，取消单指拖拽/平移
+  if (activePtrs.size === 2){
+    if (dragging){ B = dragging.saved; dragging = null; hideDragTip(); }
+    panning = null;
+    const pts = [...activePtrs.values()], r = tl.getBoundingClientRect();
+    const dist = Math.max(20, Math.abs(pts[0].x - pts[1].x));
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midT = viewStart + (midX - r.left) / r.width * zoom;
+    pinching = {dist0: dist, zoom0: zoom, midT, midFrac: (midX - r.left) / r.width};
+    return;
+  }
+  if (activePtrs.size > 2) return;
+
   const t = tlTime(ev), r = tl.getBoundingClientRect(), pps = r.width / zoom;
-  let best = -1, bd = 7;
-  for (let k = barAt(viewStart); k < N() && B[k].t < viewStart+zoom+1; k++){ const d = Math.abs((B[k].t-t)*pps); if (d < bd){ bd = d; best = k; } }
-  if (best >= 0){ dragging = {k: best, saved: B.map(b => ({...b}))}; sel = best; followSel = false; tl.setPointerCapture(ev.pointerId); renderSel(); showBar(sel); }
-  else { au.currentTime = Math.max(0, t); select(barAt(t), false); followSel = true; }
+  const hitPx = ev.pointerType === "touch" ? 24 : 8;
+  let best = -1, bd = hitPx;
+  for (let k = barAt(viewStart); k < N() && B[k].t < viewStart+zoom+1; k++){
+    const d = Math.abs((B[k].t - t) * pps);
+    if (d < bd){ bd = d; best = k; }
+  }
+  if (best >= 0){
+    dragging = {k: best, saved: B.map(b => ({...b})), x0: ev.clientX, moved: false};
+    sel = best; renderSel(); showBar(sel); showDragTip(best);
+  } else {
+    panning = {x0: ev.clientX, vs0: viewStart, tDown: t, moved: false};
+  }
   drawTL(); drawOV();
 });
-tl.addEventListener("pointermove", ev => {
-  if (!dragging){ const t = tlTime(ev), pps = tl.getBoundingClientRect().width/zoom; let near = false;
-    for (let k = barAt(viewStart); k < N() && B[k].t < viewStart+zoom+1; k++) if (Math.abs((B[k].t-t)*pps) < 7) near = true;
-    tl.style.cursor = near ? "ew-resize" : "crosshair"; return; }
-  B = dragging.saved.map(b => ({...b}));
-  moveBar(dragging.k, tlTime(ev), $("linkMode").value); renderSel(); drawTL(); drawOV();
-});
-tl.addEventListener("pointerup", ev => {
-  if (!dragging) return; const s = dragging.saved, k = dragging.k; dragging = null;
-  if (Math.abs(B[k].t - s[k].t) < 0.004){ B = s; au.currentTime = Math.max(0, B[k].t - 1.5); drawTL(); return; }
-  undo.push({B: s, sel: k}); B[k].anc = true; afterAnchor(k); markDirty(); changed();
-});
-tl.addEventListener("wheel", ev => { ev.preventDefault();
-  if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)){ viewStart += ev.deltaX / tl.getBoundingClientRect().width * zoom; }
-  else { const t = tlTime(ev), z2 = Math.min(120, Math.max(4, zoom * (ev.deltaY > 0 ? 1.15 : 1/1.15)));
-    viewStart = t - (t - viewStart) * z2 / zoom; zoom = z2; $("zoomv").textContent = Math.round(zoom); }
-  $("follow").checked = false; drawTL(); drawOV(); }, {passive: false});
-ov.addEventListener("click", ev => { const r = ov.getBoundingClientRect(), t = (ev.clientX - r.left)/r.width*(D.musicEnd+6);
-  au.currentTime = Math.max(0, t); select(barAt(t), false); followSel = true; viewStart = t - zoom*0.3; drawTL(); drawOV(); });
 
-// ---------- 播放 ----------
+tl.addEventListener("pointermove", ev => {
+  if (!D) return;
+  if (activePtrs.has(ev.pointerId)) activePtrs.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+
+  if (pinching && activePtrs.size >= 2){
+    const pts = [...activePtrs.values()];
+    const dist = Math.max(20, Math.abs(pts[0].x - pts[1].x));
+    const z2 = Math.min(120, Math.max(3.5, pinching.zoom0 * (pinching.dist0 / dist)));
+    zoom = z2;
+    viewStart = pinching.midT - pinching.midFrac * zoom;
+    $("zoomv").textContent = Math.round(zoom);
+    drawTL(); drawOV();
+    return;
+  }
+  if (dragging){
+    if (Math.abs(ev.clientX - dragging.x0) > 4) dragging.moved = true;
+    B = dragging.saved.map(b => ({...b}));
+    moveBar(dragging.k, tlTime(ev), $("linkMode").value);
+    renderSel(); showDragTip(dragging.k); drawTL(); drawOV();
+    return;
+  }
+  if (panning){
+    const dx = ev.clientX - panning.x0;
+    if (Math.abs(dx) > 6){
+      panning.moved = true;
+      if (!au.paused) $("noFollow").checked = true;
+      viewStart = panning.vs0 - dx / tl.getBoundingClientRect().width * zoom;
+      drawTL(); drawOV();
+    }
+    return;
+  }
+  if (ev.pointerType !== "touch"){
+    const t = tlTime(ev), pps = tl.getBoundingClientRect().width/zoom; let near = false;
+    for (let k = barAt(viewStart); k < N() && B[k].t < viewStart+zoom+1; k++) if (Math.abs((B[k].t-t)*pps) < 8) near = true;
+    tl.style.cursor = near ? "ew-resize" : "crosshair";
+  }
+});
+
+function endTlPtr(ev){
+  activePtrs.delete(ev.pointerId);
+  if (pinching && activePtrs.size < 2){ pinching = null; return; }
+  if (dragging){
+    const s = dragging.saved, k = dragging.k, moved = dragging.moved; dragging = null; hideDragTip();
+    if (!moved || Math.abs(B[k].t - s[k].t) < 0.005){
+      B = s;
+      au.currentTime = Math.max(0, B[k].t - 1.5);
+      sel = barAt(au.currentTime); lastBar = sel;
+      renderSel(); showBar(sel); drawTL(); drawOV();
+      return;
+    }
+    undo.push({B: s, sel: k}); B[k].anc = true; afterAnchor(k);
+    if (au.paused) au.currentTime = Math.max(0, B[k].t + 0.002);
+    sel = barAt(au.currentTime); lastBar = sel;
+    markDirty(); changed(); showBar(sel);
+    return;
+  }
+  if (panning){
+    const p = panning; panning = null;
+    if (!p.moved){
+      au.currentTime = Math.max(0, p.tDown);
+      sel = barAt(au.currentTime); lastBar = sel;
+      renderSel(); showBar(sel); drawTL(); drawOV();
+    }
+  }
+}
+tl.addEventListener("pointerup", endTlPtr);
+tl.addEventListener("pointercancel", endTlPtr);
+
+tl.addEventListener("wheel", ev => { ev.preventDefault();
+  if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)){
+    viewStart += ev.deltaX / tl.getBoundingClientRect().width * zoom;
+    if (!au.paused) $("noFollow").checked = true;
+    drawTL(); drawOV();
+  } else {
+    setZoom(zoom * (ev.deltaY > 0 ? 1.15 : 1/1.15), tlTime(ev));
+  }
+}, {passive: false});
+$("bZIn").onclick = () => setZoom(zoom * 0.72);
+$("bZOut").onclick = () => setZoom(zoom * 1.38);
+
+// 全曲缩略条支持滑动拖拽跳转
+let ovDrag = false;
+function ovJump(ev){
+  if (!D) return;
+  const r = ov.getBoundingClientRect(), frac = Math.min(1, Math.max(0, (ev.clientX - r.left)/r.width));
+  const t = frac * (D.musicEnd + 6);
+  au.currentTime = Math.max(0, t);
+  sel = barAt(au.currentTime); lastBar = sel;
+  viewStart = t - zoom*0.3;
+  renderSel(); showBar(sel); drawTL(); drawOV();
+}
+ov.addEventListener("pointerdown", ev => { ovDrag = true; ov.setPointerCapture(ev.pointerId); ovJump(ev); });
+ov.addEventListener("pointermove", ev => { if (ovDrag) ovJump(ev); });
+ov.addEventListener("pointerup", () => { ovDrag = false; });
+ov.addEventListener("pointercancel", () => { ovDrag = false; });
+
+// ---------- 播放与倍速 ----------
 function playPause(){ if (au.paused){ au.play().catch(()=>{}); } else au.pause(); }
-au.addEventListener("play", () => { $("play").textContent = "❚❚ 暂停"; });
-au.addEventListener("pause", () => { $("play").textContent = "▶ 播放"; drawTL(); drawOV(); });
+function updatePlayBtn(){
+  const paused = au.paused;
+  $("play").textContent = paused ? "▶ 播放" : "❚❚ 暂停";
+  $("mTap").textContent = paused ? "● 设到此处" : "● 拍击打点";
+}
+au.addEventListener("play", updatePlayBtn);
+au.addEventListener("pause", () => { updatePlayBtn(); drawTL(); drawOV(); });
+$("bSpeed").onclick = () => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  au.playbackRate = SPEEDS[speedIdx];
+  $("bSpeed").textContent = SPEEDS[speedIdx].toFixed(2).replace(/\.00$/,".0").replace(/0$/,"") + "×";
+};
+
 let lastBar = -1;
 function tick(){
-  if (D){ const t = au.currentTime, k = barAt(t);
+  if (D){
+    const t = au.currentTime, k = barAt(t);
     $("clock").textContent = fmtClip(t); $("curbar").textContent = lab(k);
-    if (!au.paused){ if (k !== lastBar){ lastBar = k; if (followSel){ sel = k; renderSel(); showBar(k); } }
-      drawTL(); drawOV(); } }
+    if (!dragging){
+      if (k !== lastBar || k !== sel){ lastBar = k; sel = k; renderSel(); showBar(k); }
+      if (!au.paused){ drawTL(); drawOV(); }
+    }
+  }
   requestAnimationFrame(tick);
 }
-function playFrom(i){ au.currentTime = Math.max(0, B[i].t - 1.5); followSel = true; $("follow").checked = true; au.play().catch(()=>{}); }
+function playFrom(i){
+  au.currentTime = Math.max(0, B[i].t - 1.5);
+  $("noFollow").checked = false;
+  sel = barAt(au.currentTime); lastBar = sel;
+  renderSel(); showBar(sel);
+  au.play().catch(()=>{});
+}
+function tap(){
+  if (au.paused){ commitMove(sel, au.currentTime); return; }
+  const t = au.currentTime - LAT;
+  let best = barAt(t);
+  if (best+1 < N() && Math.abs(B[best+1].t-t) < Math.abs(B[best].t-t)) best++;
+  if (Math.abs(B[best].t-t) > 4.0) best = sel;
+  commitMove(best, t); showBar(barAt(au.currentTime));
+  const mb = $("mTap"); mb.style.filter = "brightness(1.25)"; setTimeout(() => { mb.style.filter = ""; }, 130);
+}
+
 $("play").onclick = playPause;
 $("bPlayFrom").onclick = () => playFrom(sel);
-$("bPrev").onclick = () => select(sel-1, au.paused);
-$("bNext").onclick = () => select(sel+1, au.paused);
+$("mPlayFrom").onclick = () => playFrom(sel);
+$("bPrev").onclick = () => jumpToBar(sel-1);
+$("mPrev").onclick = () => jumpToBar(sel-1);
+$("bNext").onclick = () => jumpToBar(sel+1);
+$("mNext").onclick = () => jumpToBar(sel+1);
 $("bSet").onclick = () => { const lat = au.paused ? 0 : LAT; commitMove(sel, au.currentTime - lat); };
-$("bConfirm").onclick = () => { snapshot(); B[sel].anc = !B[sel].anc; if (B[sel].anc) afterAnchor(sel); markDirty(); changed(); };
+$("bTapTop").onclick = tap;
+$("mTap").onclick = tap;
+function toggleConfirm(){ snapshot(); B[sel].anc = !B[sel].anc; if (B[sel].anc) afterAnchor(sel); markDirty(); changed(); }
+$("bConfirm").onclick = toggleConfirm;
+$("mConf").onclick = toggleConfirm;
 $("bRealign").onclick = () => { if (!AM) return; snapshot(); realignAround(sel, false); markDirty(); changed(); };
 $("bRealignAll").onclick = () => { if (!AM) return; snapshot(); realignAll(); markDirty(); changed(); };
-$("bRestore").onclick = () => { snapshot(); B[sel].t = B[sel].base; B[sel].anc = !!B[sel].anc0; markDirty(); changed(); };
+$("bRestore").onclick = () => {
+  snapshot(); B[sel].t = B[sel].base; B[sel].anc = !!B[sel].anc0;
+  if (au.paused) au.currentTime = Math.max(0, B[sel].t + 0.002);
+  markDirty(); changed();
+};
 $("bUndo").onclick = doUndo;
+$("mUndo").onclick = doUndo;
 $("bMerge").onclick = mergeNext;
-let delArm = null;   // 删除要连按两次（网页沙箱里不能弹确认框）
+let delArm = null;
 $("bDel").onclick = () => {
   if (delArm && delArm.k === sel && Date.now() - delArm.t < 4000){ delArm = null; $("bDel").classList.remove("on"); $("bDel").textContent = "删除"; deleteBar(); return; }
   delArm = {k: sel, t: Date.now()}; $("bDel").classList.add("on"); $("bDel").textContent = "再按一次删除";
-  setStatus(`要删除 ${lab(sel)} 吗？4 秒内再按一次「删除」（或 Delete 键）确认`, "warn");
+  setStatus(`要删除 ${lab(sel)} 吗？4 秒内再按一次确认`, "warn");
   setTimeout(() => { if (delArm && Date.now() - delArm.t >= 3900){ delArm = null; $("bDel").classList.remove("on"); $("bDel").textContent = "删除"; } }, 4000);
 };
 $("bSplit").onclick = () => setMode(mode === "split" ? null : "split");
 $("bNew").onclick = () => setMode(mode === "new" ? null : "new");
 document.querySelectorAll("[data-nudge]").forEach(b => b.onclick = () => commitMove(sel, B[sel].t + +b.dataset.nudge));
-function tap(){ const t = au.currentTime - LAT; let best = barAt(t);
-  if (best+1 < N() && Math.abs(B[best+1].t-t) < Math.abs(B[best].t-t)) best++;
-  if (Math.abs(B[best].t-t) > 3) return; sel = best; commitMove(best, t); showBar(best); }
 
-// ---------- 导出 / 导入 ----------
+// ---------- 导出 / 增量复制 / 导入 ----------
+function csvRow(k){
+  const sc = D.scale, b = B[k];
+  const note = [b.anc ? "已确认" : "", b.isNew ? "新小节" : b.struct ? "改过小节" : ""].filter(Boolean).join(" ");
+  return [k + (D && D.firstBar != null ? D.firstBar : 1), fmtAbs(b.t), note, b.p,
+          Math.round(b.x0/sc), Math.round(b.x1/sc), Math.round(b.y0/sc), Math.round(b.y1/sc),
+          b.part, b.n == null ? "" : b.n].join(",");
+}
 function csvText(){
-  const sc = D.scale, rows = ["小节,开始,备注,页,x0,x1,y0,y1,部分,原小节"];
-  for (let k = 0; k < N(); k++){ const b = B[k];
-    const note = [b.anc ? "已确认" : "", b.isNew ? "新小节" : b.struct ? "改过小节" : ""].filter(Boolean).join(" ");
-    rows.push([k+1, fmtAbs(b.t), note, b.p, Math.round(b.x0/sc), Math.round(b.x1/sc), Math.round(b.y0/sc), Math.round(b.y1/sc),
-               b.part, b.n == null ? "" : b.n].join(",")); }
+  const rows = ["小节,开始,备注,页,x0,x1,y0,y1,部分,原小节"];
+  for (let k = 0; k < N(); k++) rows.push(csvRow(k));
   return rows.join("\n") + "\n";
 }
-function showText(txt, msg){ $("dlgmsg").textContent = msg; $("dlgtxt").value = txt; $("dlg").showModal(); $("dlgtxt").select(); }
+function deltaPayload(){
+  // 严格只输出用户手动改动/确认/取消确认/改框的小节，绝不自动倾倒全部 1024 行！
+  const sc = D.scale;
+  const countChanged = N() !== D.bars.length || B.some(b => b.isNew);
+  const rows = [];
+  for (let k = 0; k < N(); k++){
+    const b = B[k];
+    if (!isUserEdited(b)) continue;
+    const L = lab(k);
+    const timeChanged = (b.anc !== b.anc0) || (b.anc && edited(b)) || b.isNew;
+    let line = b.isNew ? `NEW ${L}` : L;
+    if (timeChanged){
+      if (!b.anc && b.anc0) line += "=取消确认";
+      else line += `=${fmtAbs(b.t)}`;
+    }
+    if (b.struct || b.isNew){
+      line += ` box(${b.p},${Math.round(b.x0/sc)},${Math.round(b.x1/sc)},${Math.round(b.y0/sc)},${Math.round(b.y1/sc)})`;
+    }
+    if (line !== L) rows.push(line);
+  }
+  const prefix = countChanged
+    ? `改动(${rows.length}处,含增删${N()}/${D.bars.length}): `
+    : `改动(${rows.length}处): `;
+  return {text: prefix + rows.join("; "), count: rows.length};
+}
+function deltaText(){ return deltaPayload().text; }
+
+function showText(txt, msg, editable){
+  $("dlgmsg").textContent = msg;
+  $("dlgtxt").value = txt;
+  $("dlgtxt").readOnly = !editable;
+  $("dlgApply").style.display = editable ? "inline-block" : "none";
+  $("dlg").showModal();
+  if (!editable) $("dlgtxt").select();
+}
 $("dlgClose").onclick = () => $("dlg").close();
+$("dlgApply").onclick = () => {
+  const txt = $("dlgtxt").value;
+  $("dlg").close();
+  if (txt.trim()) applyCsvText(txt, "粘贴内容", false);
+};
+
+async function doCopyDelta(){
+  const {text, count} = deltaPayload();
+  if (count === 0 && N() === D.bars.length){ showToast("还没有手动改动可复制", "warn"); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(`已复制 ${count} 处改动（${text.length} 字），直接粘贴发给助手即可 ✓`, "ok");
+  } catch(e){
+    showText(text, `共 ${count} 处改动（${text.length} 字），请全选复制发给助手：`, false);
+  }
+}
+$("bCopyDelta").onclick = doCopyDelta;
+$("bCopyDeltaTop").onclick = doCopyDelta;
+
 $("bExport").onclick = () => {
   const txt = csvText();
   try {
-    const blob = new Blob(["﻿" + txt], {type: "text/csv"});
+    const blob = new Blob(["\ufeff" + txt], {type: "text/csv"});
     const a = document.createElement("a"); a.href = URL["createObjectURL"](blob); a.download = "小节时间.csv";
     document.body.appendChild(a); a.click(); setTimeout(() => { URL["revokeObjectURL"](a.href); a.remove(); }, 1500);
-    dirty = 0; setStatus("已导出 小节时间.csv（如果浏览器没有下载，请用「复制 CSV」）", "ok");
-  } catch(e){ showText(txt, "浏览器不让下载，请按 Ctrl+C 复制下面的内容，存成 小节时间.csv："); }
+    dirty = 0; showToast("已导出 小节时间.csv ✓", "ok");
+  } catch(e){ showText(txt, "请复制以下内容存成 小节时间.csv：", false); }
 };
 $("bCopy").onclick = async () => {
   const txt = csvText();
-  try { await navigator.clipboard.writeText(txt); dirty = 0; setStatus("CSV 已复制到剪贴板", "ok"); }
-  catch(e){ showText(txt, "请按 Ctrl+C 复制下面的内容："); dirty = 0; }
+  try { await navigator.clipboard.writeText(txt); dirty = 0; showToast(`完整 CSV（${N()} 行）已复制`, "ok"); }
+  catch(e){ showText(txt, "请复制以下完整 CSV：", false); dirty = 0; }
 };
 $("bLoad").onclick = () => $("fLoad").click();
+$("bPasteLoad").onclick = () => showText("", "把之前复制的改动摘要（或完整 CSV）粘贴到下方：", true);
+
+function applyCsvText(raw, name, silent){
+  const cleaned = raw.replace(/^\ufeff/, "").trim();
+  if (!cleaned){ showToast("导入内容为空或格式不对", "err"); return; }
+  const sc = D.scale;
+  const byLab = new Map(labels.map((l, k) => [l.toUpperCase(), k]));
+  const v2Re = /^(?:NEW\s+)?((?:I|II)-\d+)(?:=(\S+))?(?:\s+box\(([^)]+)\))?/i;
+  // 兼容单行 `改动(N处): I-1=...; I-2=...` / `M6改动(...)` 与多行 DELTA_V2
+  const v2Body = cleaned.replace(/^(?:M6)?改动\([^)]*\)\s*[:：]\s*/i, "");
+  const v2Items = v2Body.split(/[\r\n;；]+/).map(s => s.trim()).filter(s => s && !s.startsWith("#"));
+  const isV2 = /^(?:M6)?改动\(/i.test(cleaned) || cleaned.includes("DELTA_V2") || (v2Items.length > 0 && v2Re.test(v2Items[0]));
+  if (!silent) snapshot();
+  if (isV2){
+    let cnt = 0;
+    for (const ln of v2Items){
+      const m = ln.match(v2Re);
+      if (!m) continue;
+      const k = byLab.get(m[1].toUpperCase());
+      if (k == null) continue;
+      if (m[2]){
+        if (m[2].includes("取消确认")) B[k].anc = false;
+        else { B[k].t = parseT(m[2]); B[k].anc = true; }
+      }
+      if (m[3]){
+        const bx = m[3].split(",").map(Number);
+        if (bx.length === 5 && bx.every(Number.isFinite)){
+          B[k].p = bx[0]; B[k].x0 = bx[1]*sc; B[k].x1 = bx[2]*sc; B[k].y0 = bx[3]*sc; B[k].y1 = bx[4]*sc;
+          B[k].struct = true;
+        }
+      }
+      cnt++;
+    }
+    if (cnt === 0){ showToast("未识别到有效改动行", "err"); return; }
+    if (AM && $("autoRe").checked && cnt < N() * 0.5) realignAll();
+  } else {
+    const lines = cleaned.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith("#"));
+    if (lines.length < 2){ showToast("导入内容为空或格式不对", "err"); return; }
+    const head = lines[0].split(","), idx = nm => head.indexOf(nm);
+    if (idx("页") >= 0 && lines.length >= Math.max(10, Math.floor(N() * 0.5))){
+      const byN = new Map(B.map(b => [b.n, b]));
+      const nb = [];
+      for (const ln of lines.slice(1)){ const c = ln.split(","); if (c.length < 9) continue;
+        const on = c[idx("原小节")] === "" ? null : +c[idx("原小节")], old = on != null ? byN.get(on) : null, note = c[idx("备注")] || "";
+        nb.push({n: on, p: +c[idx("页")], x0: +c[idx("x0")]*sc, x1: +c[idx("x1")]*sc, y0: +c[idx("y0")]*sc, y1: +c[idx("y1")]*sc,
+                 t: parseT(c[idx("开始")]), base: old ? old.base : parseT(c[idx("开始")]), anc: note.includes("已确认") || (note.includes("确认") && !note.includes("取消")),
+                 anc0: old ? old.anc0 : false, struct: note.includes("改过小节") || note.includes("新小节"), isNew: note.includes("新小节"),
+                 ch: old ? old.ch : "", part: +c[idx("部分")] || 1}); }
+      for (const b of nb) b.tp = tplFromGeometry(b);
+      B = nb;
+    } else {
+      // 兼容旧版 M6_DELTA_V1 或部分 CSV
+      const byN = new Map(B.map((b, k) => [b.n, k]));
+      let cnt = 0;
+      for (const ln of lines.slice(1)){
+        const c = ln.split(","); if (c.length < 2) continue;
+        let k = byN.get(+c[0]);
+        if (k == null && c[3]) k = byLab.get(c[3].trim().toUpperCase());
+        if (k == null || !c[1]) continue;
+        B[k].t = parseT(c[1]);
+        const note = c[2] || "";
+        if (note.includes("取消确认")) B[k].anc = false;
+        else if (note.includes("确认")) B[k].anc = true;
+        cnt++;
+      }
+      if (AM && $("autoRe").checked && cnt > 0 && cnt < N() * 0.5) realignAll();
+    }
+  }
+  relabel(); sel = Math.min(sel, N()-1); dirty = silent ? 0 : changedBarsCount(); updateDeltaBtns(); changed(); showBar(sel);
+  if (!silent) showToast(`已载入 ${name}`, "ok");
+  else setStatus(`已载入 ${name}`, "ok");
+}
 $("fLoad").onchange = async ev => {
   const f = ev.target.files[0]; if (!f) return;
-  const lines = (await f.text()).replace(/^﻿/, "").trim().split(/\r?\n/);
-  const head = lines[0].split(","), idx = name => head.indexOf(name);
-  snapshot();
-  if (idx("页") >= 0){
-    // 完整小节表：整张替换
-    const sc = D.scale, byN = new Map(B.map(b => [b.n, b]));
-    const nb = [];
-    for (const ln of lines.slice(1)){ const c = ln.split(","); if (c.length < 9) continue;
-      const on = c[idx("原小节")] === "" ? null : +c[idx("原小节")], old = on != null ? byN.get(on) : null, note = c[idx("备注")] || "";
-      nb.push({n: on, p: +c[idx("页")], x0: +c[idx("x0")]*sc, x1: +c[idx("x1")]*sc, y0: +c[idx("y0")]*sc, y1: +c[idx("y1")]*sc,
-               t: parseT(c[idx("开始")]), base: old ? old.base : parseT(c[idx("开始")]), anc: note.includes("确认"), anc0: old ? old.anc0 : false,
-               struct: note.includes("改过小节") || note.includes("新小节"), isNew: note.includes("新小节"), ch: old ? old.ch : "", part: +c[idx("部分")] || 1}); }
-    for (const b of nb) b.tp = tplFromGeometry(b);
-    B = nb;
-  } else {
-    // 只有时间的旧格式：按小节号对上
-    const byN = new Map(B.map((b, k) => [b.n, k]));
-    for (const ln of lines.slice(1)){ const c = ln.split(","); const k = byN.get(+c[0]); if (k == null || !c[1]) continue;
-      B[k].t = parseT(c[1]); B[k].anc = (c[2]||"").includes("确认"); }
-  }
-  relabel(); sel = Math.min(sel, N()-1); dirty = 0; changed(); showBar(sel); setStatus("已导入 " + f.name, "ok"); ev.target.value = "";
+  applyCsvText(await f.text(), f.name, false);
+  if (localApi) scheduleLocalSave();
+  ev.target.value = "";
 };
-addEventListener("beforeunload", ev => { if (dirty > 0){ ev.preventDefault(); ev.returnValue = ""; } });
+addEventListener("beforeunload", ev => { if (!localApi && dirty > 0){ ev.preventDefault(); ev.returnValue = ""; } });
 
 // ---------- 键盘 ----------
 document.addEventListener("keydown", ev => {
   if (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT" || ev.metaKey || ev.ctrlKey) return;
   const k = ev.key;
   if (k === " "){ ev.preventDefault(); playPause(); }
-  else if (k === "ArrowLeft"){ ev.preventDefault(); select(sel-1, au.paused); }
-  else if (k === "ArrowRight"){ ev.preventDefault(); select(sel+1, au.paused); }
+  else if (k === "ArrowLeft"){ ev.preventDefault(); jumpToBar(sel-1); }
+  else if (k === "ArrowRight"){ ev.preventDefault(); jumpToBar(sel+1); }
   else if (k === "p" || k === "P") playFrom(sel);
-  else if (k === "t" || k === "T"){ if (!au.paused) tap(); }
+  else if (k === "t" || k === "T") tap();
   else if (k === "s" || k === "S") $("bSet").click();
   else if (k === "[") commitMove(sel, B[sel].t-0.05);
   else if (k === "]") commitMove(sel, B[sel].t+0.05);
   else if (k === "{") commitMove(sel, B[sel].t-0.25);
   else if (k === "}") commitMove(sel, B[sel].t+0.25);
-  else if (k === "c" || k === "C") $("bConfirm").click();
+  else if (k === "c" || k === "C") toggleConfirm();
   else if (k === "r" || k === "R") $("bRestore").click();
   else if (k === "z" || k === "Z") doUndo();
   else if (k === "m" || k === "M") mergeNext();
@@ -649,28 +1329,31 @@ document.addEventListener("keydown", ev => {
   else if (k === "Delete" || k === "Backspace"){ ev.preventDefault(); $("bDel").click(); }
   else if (k === "x" || k === "X") $("bSplit").click();
   else if (k === "n" || k === "N") $("bNew").click();
-  else if (k === "Escape"){ setMode(null); boxDrag = null; drawBoxes(); }
-  else if (k === "-" || k === "+" || k === "="){ zoom = Math.min(120, Math.max(4, zoom * (k === "-" ? 1.25 : 0.8))); $("zoomv").textContent = Math.round(zoom); drawTL(); drawOV(); }
+  else if (k === "Escape"){ setMode(null); boxDrag = null; closeSheet(); drawBoxes(); }
+  else if (k === "-" || k === "+" || k === "="){ setZoom(zoom * (k === "-" ? 1.25 : 0.8)); }
 });
 addEventListener("resize", () => { layoutScore(); drawBoxes(); drawTL(); drawOV(); });
 
 // ---------- 载入 ----------
-fetch("data.json").then(r => r.json()).then(d => {
+fetch("data.json").then(r => r.json()).then(async d => {
   D = d;
+  $("editBox").checked = !isMobile();
+  if (isMobile()) { zoom = 12; $("zoomv").textContent = "12"; }
   B = d.bars.map(b => ({n: b.n, p: b.p, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, t: b.t, base: b.t, anc: !!b.c, anc0: !!b.c,
                         struct: false, isNew: false, ch: b.ch, part: b.part || 1, tp: []}));
   relabel();
-  loadAlign();
+  const hasLocal = await probeLocalApi();
+  await loadAlign();
+  if (hasLocal) await tryLoadLocalSaved();
   for (let k = 0; k < d.spec.tiles; k++){ const im = new Image(); im.onload = () => drawTL(); im.src = `spec/s${String(k).padStart(3,"0")}.png`; spec.push(im); }
   layoutScore(); $("page").onload = () => drawBoxes();
-  sel = 0; renderSel(); showBar(0); renderEdits(); drawTL(true); drawOV();
-  setStatus("就绪（不会自动保存，记得导出 CSV）；录音载入中…", "warn");
+  sel = 0; renderSel(); showBar(0); renderEdits(); updateDeltaBtns(); drawTL(true); drawOV();
+  setStatus(hasLocal ? "本地实时保存就绪；录音载入中…" : "就绪；录音载入中…", "ok");
   requestAnimationFrame(tick);
-  loadAudio();
+  loadAudio(hasLocal);
 }).catch(e => setStatus("素材载入失败：" + e, "err"));
-// ---------- 按录音重排（和服务器上 align_dtw.py 同一种方法） ----------
-// 每个名义拍一个状态，录音每 0.2 秒一帧，每帧"停在本拍"或"进入下一拍"，不加速度假设；
-// 代价 = wPitch × (1 − 音高谱余弦) + (1 − wPitch) × (1 − 色度余弦)。
+
+// ---------- 按录音重排 ----------
 async function loadAlign(){
   try {
     const [m, fb, tb] = await Promise.all([fetch("align.json").then(r => r.json()),
@@ -682,13 +1365,11 @@ async function loadAlign(){
       for (let q = 0; q < nb; q++){ const o = (k*nb + q) * dim, v = new Float32Array(dim);
         for (let i = 0; i < dim; i++) v[i] = t8[o+i] / 255; beats.push(v); }
       TPL0.push(beats); }
-    // data.json 的小节和模板一一对应（顺序相同）
     for (let k = 0; k < B.length && k < TPL0.length; k++) if (!B[k].isNew) B[k].tp = TPL0[k];
     AM = m; AM.dim = dim; $("bRealign").disabled = false; $("bRealignAll").disabled = false;
-  } catch(e){ setStatus("对齐数据载入失败，自动重排不可用：" + e, "err"); }
+  } catch(e){ setStatus("自动重排数据未就绪：" + e, "warn"); }
 }
 function tplFromGeometry(b){
-  // 新画的或拆出来的小节：从原来同一页、框有重叠的小节里取落在这个框里的拍
   if (!TPL0) return [];
   const out = [];
   D.bars.forEach((o, k) => {
@@ -700,34 +1381,135 @@ function tplFromGeometry(b){
   return out;
 }
 function isFixed(k){ return B[k].anc || k === 0 || B[k].part !== B[k-1].part; }
-function segEnd(k){   // 小节 k 所在部分在录音里的结束时间
+function segEnd(k){
   const last = B.findIndex((b, q) => q > k && b.part !== B[k].part);
   return last < 0 ? D.musicEnd : (D.part1End || B[last].t - 4);
 }
 function realignSeg(ia, ib){
-  // 小节 ia（固定）到 ib（固定，或本部分末尾）之间按录音重排；ia、ib 本身不动
-  const fr = AM.fr, dim = AM.dim, dP = AM.dimP, w = AM.wPitch;
-  const ta = B[ia].t, tb = ib < N() && B[ib].part === B[ia].part ? B[ib].t : segEnd(ia);
-  const beats = [], firstBeat = [];
-  for (let k = ia; k < ib; k++){ firstBeat.push(beats.length); const tp = B[k].tp && B[k].tp.length ? B[k].tp : [null]; for (const v of tp) beats.push(v); }
-  const M = beats.length, j0 = Math.round(ta / fr), j1 = Math.min(AM.frames, Math.round(tb / fr)), Nf = j1 - j0;
-  if (ib - ia <= 1) return 0;
-  if (Nf < M + 1){ for (let k = ia+1; k < ib; k++) B[k].t = ta + (tb - ta) * (k - ia) / (ib - ia); return 0; }
-  const cost = (i, j) => { const v = beats[i]; if (!v) return 1; const o = (j0 + j) * dim; let p = 0, c = 0;
-    for (let d = 0; d < dP; d++) p += v[d] * FE[o+d]; for (let d = dP; d < dim; d++) c += v[d] * FE[o+d];
-    return w * (1 - p) + (1 - w) * (1 - c); };
-  const INF = 1e18, Dc = new Float64Array(M).fill(INF), adv = new Uint8Array(M * Nf);
-  Dc[0] = cost(0, 0);
-  for (let j = 1; j < Nf; j++){
-    for (let i = M - 1; i >= 1; i--){ const mv = Dc[i-1]; if (mv < Dc[i]){ Dc[i] = mv; adv[j*M + i] = 1; } if (Dc[i] < INF) Dc[i] += cost(i, j); }
-    Dc[0] += cost(0, j);
+  const K = ib - ia;
+  if (K <= 1) return 0;
+  const fr0 = AM.fr, dim = AM.dim, dP = AM.dimP, w = AM.wPitch;
+  const ta = B[ia].t;
+  const tb = ib < N() && B[ib].part === B[ia].part ? B[ib].t : segEnd(ia);
+  const spanT = tb - ta;
+  if (spanT <= 0.08 * K) return 0;
+
+  // 以初版对齐的小节相对时长作为速度先验，彻底杜绝无约束 DTW 把慢板压成密集团块
+  const d0 = new Float64Array(K);
+  let sumD0 = 0;
+  const avgD = spanT / K;
+  for (let i = 0; i < K; i++){
+    const k = ia + i;
+    const nextBase = (k + 1 < N() && B[k+1].part === B[k].part) ? B[k+1].base : segEnd(k);
+    const dk = nextBase - B[k].base;
+    d0[i] = (dk > 0.15 && dk < 30) ? dk : Math.max(0.25, avgD);
+    sumD0 += d0[i];
   }
-  const start = new Int32Array(M); let i = M - 1;
-  for (let j = Nf - 1; j > 0 && i > 0; j--) if (adv[j*M + i]){ start[i] = j; i--; }
-  if (i !== 0){ for (let k = ia+1; k < ib; k++) B[k].t = ta + (tb - ta) * (k - ia) / (ib - ia); return 0; }
+
+  const j0 = Math.max(0, Math.round(ta / fr0));
+  const j1 = Math.min(AM.frames, Math.round(tb / fr0));
+  const rawNf = j1 - j0;
+  const scaleFallback = () => {
+    let acc = 0, moved = 0;
+    for (let i = 1; i < K; i++){
+      acc += d0[i-1];
+      const t = ta + spanT * (acc / sumD0);
+      if (Math.abs(t - B[ia+i].t) > 0.15) moved++;
+      B[ia+i].t = t;
+    }
+    return moved;
+  };
+  if (rawNf < K) return scaleFallback();
+
+  // 大区间自动降采样，避免移动端高内存与卡顿
+  const step = rawNf > 2500 ? 2 : 1;
+  const Nf = Math.max(K, Math.floor(rawNf / step));
+  const mu = new Float64Array(K);
+  const dmins = new Int32Array(K), dmaxs = new Int32Array(K);
+  let sumMin = 0, sumMax = 0;
+  for (let i = 0; i < K; i++){
+    const m = Math.max(1.0, (d0[i] / sumD0) * Nf);
+    mu[i] = m;
+    const lo = Math.max(1, Math.floor(m * 0.62));
+    const hi = Math.max(lo + 1, Math.ceil(m * 1.48));
+    dmins[i] = lo; dmaxs[i] = hi;
+    sumMin += lo; sumMax += hi;
+  }
+  if (sumMin > Nf){ for (let i = 0; i < K; i++) dmins[i] = 1; }
+  if (sumMax < Nf){
+    const extra = Math.ceil((Nf - sumMax) / K) + 2;
+    for (let i = 0; i < K; i++) dmaxs[i] += extra;
+  }
+
+  const sufMin = new Int32Array(K + 1), sufMax = new Int32Array(K + 1);
+  for (let i = K - 1; i >= 0; i--){
+    sufMin[i] = sufMin[i+1] + dmins[i];
+    sufMax[i] = sufMax[i+1] + dmaxs[i];
+  }
+
+  const INF = 1e18;
+  let prevDp = new Float64Array(Nf + 1).fill(INF);
+  let curDp  = new Float64Array(Nf + 1).fill(INF);
+  const prv = new Int32Array((K + 1) * (Nf + 1));
+  prevDp[0] = 0;
+
+  const cs = [new Float64Array(Nf + 1), new Float64Array(Nf + 1), new Float64Array(Nf + 1), new Float64Array(Nf + 1)];
+  const maxFr = AM.frames - 1;
+
+  for (let bi = 0; bi < K; bi++){
+    const k = ia + bi;
+    const tp = B[k].tp && B[k].tp.length ? B[k].tp : [null];
+    const tpL = tp.length;
+    for (let q = 0; q < 4; q++){
+      const v = tp[Math.min(tpL - 1, Math.floor(q * tpL / 4))];
+      const c = cs[q]; c[0] = 0;
+      if (!v){ for (let j = 0; j < Nf; j++) c[j+1] = c[j] + 1; continue; }
+      for (let j = 0; j < Nf; j++){
+        const o = Math.min(maxFr, j0 + j * step) * dim;
+        let p = 0, ch = 0;
+        for (let d = 0; d < dP; d++) p += v[d] * FE[o+d];
+        for (let d = dP; d < dim; d++) ch += v[d] * FE[o+d];
+        c[j+1] = c[j] + w * (1 - p) + (1 - w) * (1 - ch);
+      }
+    }
+
+    curDp.fill(INF);
+    const m = mu[bi], dmin = dmins[bi], dmax = dmaxs[bi], wDur = 2.5 * m;
+    const tLo = Math.max(0, Nf - sufMax[bi]);
+    const tHi = Math.min(Nf, Nf - sufMin[bi]);
+    const nextLo = Nf - sufMax[bi + 1], nextHi = Nf - sufMin[bi + 1];
+    const c0 = cs[0], c1 = cs[1], c2 = cs[2], c3 = cs[3];
+    const rowOff = (bi + 1) * (Nf + 1);
+
+    for (let t = tLo; t <= tHi; t++){
+      const base = prevDp[t];
+      if (base >= INF) continue;
+      const lo2 = Math.max(t + dmin, nextLo);
+      const hi2 = Math.min(t + dmax, nextHi);
+      for (let t2 = lo2; t2 <= hi2; t2++){
+        const d = t2 - t;
+        const q1 = t + (d >> 2), q2 = t + (d >> 1), q3 = t + ((3 * d) >> 2);
+        const emit = (c0[q1] - c0[t]) + (c1[q2] - c1[q1]) + (c2[q3] - c2[q2]) + (c3[t2] - c3[q3]);
+        const lr = Math.log(d / m);
+        const cand = base + emit + wDur * lr * lr;
+        if (cand < curDp[t2]){ curDp[t2] = cand; prv[rowOff + t2] = t; }
+      }
+    }
+    const tmp = prevDp; prevDp = curDp; curDp = tmp;
+  }
+
+  if (prevDp[Nf] >= INF) return scaleFallback();
+
+  const ts = new Int32Array(K + 1);
+  let cur = Nf;
+  for (let bi = K; bi >= 1; bi--){ ts[bi] = cur; cur = prv[bi * (Nf + 1) + cur]; }
+  ts[0] = 0;
   let moved = 0;
-  for (let k = ia + 1; k < ib; k++){ const t = ta + start[firstBeat[k - ia]] * fr; if (Math.abs(t - B[k].t) > 0.3) moved++; B[k].t = t; }
-  // 保持递增
+  for (let i = 1; i < K; i++){
+    const t = ta + (ts[i] / Nf) * spanT;
+    if (Math.abs(t - B[ia+i].t) > 0.15) moved++;
+    B[ia+i].t = t;
+  }
   for (let k = ia + 1; k < ib; k++) if (B[k].t <= B[k-1].t + 0.05) B[k].t = B[k-1].t + 0.05;
   return moved;
 }
@@ -740,34 +1522,44 @@ function realignAround(i, quiet){
   if (!AM) return;
   const t0 = performance.now(); let moved = 0;
   if (isFixed(i)){
-    // 以 i 为界：前一段、后一段
     let a = i - 1; while (a > 0 && !isFixed(a)) a--;
     if (i > 0 && B[a].part === B[i].part) moved += realignSeg(Math.max(0, a), i);
     let z = i + 1; while (z < N() && !isFixed(z)) z++;
     moved += realignSeg(i, z);
   } else { const [a, z] = neighbors(i); moved += realignSeg(a, z); }
   const ms = Math.round(performance.now() - t0);
-  setStatus(`已按录音重排 ${moved} 个小节（${ms} 毫秒）`, "ok");
+  if (!quiet) showToast(`已按和声+原速先验微调 ${moved} 小节 (${ms}ms)`, "ok");
+  else if (!localApi) setStatus(`已重排 ${moved} 小节 (${ms}ms)`, "ok");
 }
 function realignAll(){
+  const t0 = performance.now();
   let moved = 0, a = 0;
   for (let k = 1; k <= N(); k++) if (k === N() || isFixed(k)){ if (k - a > 1) moved += realignSeg(a, k); a = k; }
-  setStatus(`已按录音重排全部未确认的小节：动了 ${moved} 个`, "ok");
+  const ms = Math.round(performance.now() - t0);
+  showToast(`已重排全部未确认小节（微调 ${moved} 个，${ms}ms）`, "ok");
 }
 
-// 录音整个下载成本地数据再播放：服务器不支持分段请求，直接播放时没下载完就不能跳转
-async function loadAudio(){
+// ---------- 录音载入 ----------
+async function loadAudio(hasLocal){
+  if (hasLocal){
+    // 本地服务支持 Range 分段请求，无需整首下完即可秒拖进度！
+    au.src = "audio.mp3";
+    $("play").textContent = "▶ 播放"; $("play").disabled = false;
+    setStatus("本地实时保存就绪 ✓", "ok");
+    return;
+  }
   try {
     const r = await fetch("audio.mp3"), total = +r.headers.get("content-length") || 0;
     const reader = r.body.getReader(), parts = []; let got = 0, last = 0;
     for (;;){ const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
-      if (total && Date.now() - last > 300){ last = Date.now(); $("play").textContent = `录音 ${Math.round(got/total*100)}%`; } }
+      if (total && Date.now() - last > 300){ last = Date.now(); $("play").textContent = `${Math.round(got/total*100)}%`; } }
     au.src = URL["createObjectURL"](new Blob(parts, {type: "audio/mpeg"}));
     $("play").textContent = "▶ 播放"; $("play").disabled = false;
-    if (dirty === 0) setStatus("就绪（不会自动保存，记得导出 CSV）", "ok");
-  } catch(e){ au.src = "audio.mp3"; $("play").textContent = "▶ 播放"; $("play").disabled = false; setStatus("录音只能边下边放：没下载完时跳转可能不准", "warn"); }
+    if (dirty === 0) setStatus("就绪（移动/拍击后点「复制改动」即可同步）", "ok");
+  } catch(e){ au.src = "audio.mp3"; $("play").textContent = "▶ 播放"; $("play").disabled = false; setStatus("音频流式载入中", "warn"); }
 }
-window.__test = {realignAround, realignSeg, realignAll, loadAlign, get AM(){ return AM; }, get B(){ return B; }, get sel(){ return sel; }, set sel(v){ sel = v; }, mergeNext, deleteBar, splitAt, insertBox, csvText, relabel, lab, doUndo, moveBar};
+
+window.__test = {realignAround, realignSeg, realignAll, loadAlign, get AM(){ return AM; }, get B(){ return B; }, get sel(){ return sel; }, set sel(v){ sel = v; }, mergeNext, deleteBar, splitAt, insertBox, csvText, deltaText, applyCsvText, relabel, lab, doUndo, moveBar, tap};
 })();
 </script>
 </body>

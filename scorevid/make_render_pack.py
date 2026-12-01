@@ -6,12 +6,105 @@
 import os, sys, zipfile, glob, json, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (NICE_CMD, FF_THREADS, PROJ, MID, DATA, OUT, CFG, SHORT_NAME, OUTPUT_NAME, TITLE_CARD, SCORE, SCORE_PAGES, SCORE_BARS_CSV,
-                    AUDIO_WAV, AUDIO_FLAC, FONT_DIR, FREEFONT_DIR)
+                    SCORE_FIRST, AUDIO_WAV, AUDIO_FLAC, FONT_DIR, FREEFONT_DIR)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
 ROOT = f"{SHORT_NAME}_本地渲染包"
 SCRIPTS = ["common.py", "textdoc.py", "s5_render.py", "reduction.py", "import_times_only.py"]
 VIDEO = f"{OUTPUT_NAME}_1080p.mp4"
+SCORE_REL_WIN = os.path.relpath(SCORE_PAGES, PROJ).replace("/", "\\")
+FIRST_PAGE_WIN = f"{SCORE_REL_WIN}\\p{SCORE_FIRST:03d}.png"
+
+BAT_6PROC = rf"""@echo off
+setlocal
+"%SystemRoot%\System32\chcp.com" 65001 >nul
+cd /d "%~dp0"
+
+echo {TITLE_CARD} · 和声分析视频 · 本地渲染
+echo.
+
+set "PY=%~dp0运行环境\python\python.exe"
+set "FFMPEG=%~dp0运行环境\ffmpeg.exe"
+set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%PS%" set "PS=C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+
+if not exist "%PY%" (
+  echo 找不到内置 Python：%PY%
+  echo 请确认“运行环境”文件夹与本文件位于同一层。
+  pause
+  exit /b 1
+)
+
+if not exist "%FFMPEG%" (
+  echo 找不到内置 FFmpeg：%FFMPEG%
+  echo 请确认“运行环境”文件夹与本文件位于同一层。
+  pause
+  exit /b 1
+)
+
+if not exist "%PS%" (
+  echo 找不到 Windows PowerShell：%PS%
+  pause
+  exit /b 1
+)
+
+if not exist "中间文件\audio\track.flac" if not exist "中间文件\audio\track.wav" (
+  echo 找不到音频文件：中间文件\audio\track.flac
+  pause
+  exit /b 1
+)
+
+if not exist "{FIRST_PAGE_WIN}" (
+  echo 找不到总谱页面：{SCORE_REL_WIN}
+  pause
+  exit /b 1
+)
+
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+set "PYTHONUNBUFFERED=1"
+set "FFMPEG=%FFMPEG%"
+
+"%PY%" -c "import numpy, PIL" >nul 2>nul
+if errorlevel 1 (
+  echo 内置 Python 依赖不完整，请重新解压完整的渲染包。
+  pause
+  exit /b 1
+)
+
+if "%JOBS%"=="" set "JOBS=6"
+
+if exist "小节时间.csv" (
+  echo 发现根目录的 小节时间.csv，导入到 数据\小节时间.csv
+  "%PY%" 脚本\import_times_only.py 小节时间.csv || (pause & exit /b 1)
+  move /y 小节时间.csv 输出\已导入_小节时间.csv >nul
+)
+
+set "HELPER=%~dp0脚本\显示进度.ps1"
+if not exist "%HELPER%" (
+  echo 找不到进度显示脚本：%HELPER%
+  pause
+  exit /b 1
+)
+
+echo 渲染进程：%JOBS%
+echo.
+if not "%~1"=="" goto direct
+
+"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%HELPER%" -Python "%PY%" -PythonScript "%~dp0脚本\s5_render.py" -WorkingDirectory "%CD%" -Jobs %JOBS% -Scale 1 -Out "%~dp0输出\{VIDEO}" -Log "%~dp0输出\渲染_stdout.log" -ErrLog "%~dp0输出\渲染_stderr.log" -PartsDir "%~dp0中间文件\render_parts" -Title "{TITLE_CARD}"
+if errorlevel 1 (pause & exit /b 1)
+goto finished
+
+:direct
+"%PY%" 脚本\s5_render.py --jobs %JOBS% --scale 1 --out "输出\{VIDEO}" %*
+if errorlevel 1 (pause & exit /b 1)
+
+:finished
+echo.
+echo 完成。视频在 输出 文件夹。
+pause
+"""
 
 BAT = rf"""@echo off
 chcp 65001 >nul
@@ -24,7 +117,7 @@ if not exist ".venv_ok" (
   python -m pip install -r 脚本\requirements.txt || (echo 安装依赖失败 & pause & exit /b 1)
   echo ok> .venv_ok
 )
-if "%JOBS%"=="" set JOBS=4
+if "%JOBS%"=="" set JOBS=6
 if exist "小节时间.csv" (
   echo 发现根目录的 小节时间.csv，导入到 数据\小节时间.csv
   python 脚本\import_times_only.py 小节时间.csv || (pause & exit /b 1)
@@ -40,7 +133,7 @@ SH = f"""#!/bin/bash
 cd "$(dirname "$0")"
 python3 -m pip install -q -r 脚本/requirements.txt
 if [ -f 小节时间.csv ]; then python3 脚本/import_times_only.py 小节时间.csv && mv 小节时间.csv 输出/已导入_小节时间.csv; fi
-python3 脚本/s5_render.py --jobs ${{JOBS:-4}} --scale 1 --out "输出/{VIDEO}"
+python3 脚本/s5_render.py --jobs ${{JOBS:-6}} --scale 1 --out "输出/{VIDEO}"
 """
 
 REQ = """numpy
@@ -53,20 +146,19 @@ imageio-ffmpeg
 
 README = f"""{TITLE_CARD} · 逐小节和声分析视频 · 本地渲染包
 
-一、准备
-  1. 安装 Python 3.10 或更新版本（Windows 安装时勾选 "Add python.exe to PATH"）。
-  2. 不需要另装 ffmpeg：依赖里的 imageio-ffmpeg 自带一个。已装 ffmpeg 的会优先用系统的。
-  3. cairosvg 在 Windows 上需要 Cairo 运行库；没有它时只是缩谱画不出来，不影响出片。
+一、推荐方式（内置便携运行环境 + 真六进程渲染）
+  1. 将便携「运行环境」文件夹（内含 python\\python.exe 与 ffmpeg.exe）放到本目录根目录（与 真六进程渲染.bat 同层）。
+  2. 双击「真六进程渲染.bat」，默认 6 进程并行并通过 PowerShell 实时显示渲染进度。
+  3. 需要自定义进程数时，可在命令行先执行 set JOBS=8 再运行 真六进程渲染.bat；传入参数（如 --preview 600）则直通 s5_render.py。
 
-二、出片
-  1. 如果校对页导出了新的「小节时间.csv」，放在本文件夹根目录（和 渲染.bat 同一层），渲染时会自动导入（只导入时间）。
-  2. 双击「渲染.bat」。第一次会自动安装依赖库。
-  3. 同时渲染的进程数默认 4，可以在命令行先 set JOBS=8 再运行（CPU 核数多就多开）。
-  4. 成片：输出\\{VIDEO}（1080p）。
+二、备用方式（系统 Python）
+  1. 若未携带「运行环境」文件夹，可安装 Python 3.10+（勾选 Add to PATH）后双击「渲染.bat」（首次自动装依赖，含 imageio-ffmpeg）。
+  2. 若校对页导出了新的「小节时间.csv」，放于本目录根目录，启动渲染时会自动导入（只导入时间）。
+  3. 成片位置：输出\\{VIDEO}（1080p）。
 
 三、只看几帧 / 只出一段
-  python 脚本\\s5_render.py --preview 600 1500          （出第 600、1500 秒的单帧图到 输出\\预览）
-  python 脚本\\s5_render.py --start 0 --end 120 --out 输出\\试一段.mp4
+  真六进程渲染.bat --preview 600 1500            （出第 600、1500 秒的单帧图到 输出\\预览）
+  真六进程渲染.bat --start 0 --end 120 --out 输出\\试一段.mp4
 
 四、改文字
   文字稿.txt 可以直接改（格式写在文件开头），改完重新渲染即可。
@@ -84,9 +176,13 @@ def main():
             n += 1
         for s in SCRIPTS:
             add(os.path.join(HERE, s), f"脚本/{s}")
+        ps1 = os.path.join(REPO, "assets", "显示进度.ps1")
+        if os.path.exists(ps1):
+            add(ps1, "脚本/显示进度.ps1")
         cfg = dict(CFG); cfg["display_score"] = SCORE
         z.writestr(f"{ROOT}/project.json", json.dumps(cfg, ensure_ascii=False, indent=2))
         z.writestr(f"{ROOT}/脚本/requirements.txt", REQ)
+        z.writestr(f"{ROOT}/真六进程渲染.bat", BAT_6PROC.replace("\n", "\r\n").encode("utf-8"))
         z.writestr(f"{ROOT}/渲染.bat", BAT.replace("\n", "\r\n").encode("utf-8"))
         z.writestr(f"{ROOT}/渲染.sh", SH)
         z.writestr(f"{ROOT}/使用说明.txt", README)

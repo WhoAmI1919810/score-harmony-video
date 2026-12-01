@@ -118,7 +118,7 @@ def load_chords():
 
 
 def main():
-    auto = json.load(open(AUTO, encoding="utf-8"))
+    auto = json.load(open(AUTO, encoding="utf-8")) if os.path.exists(AUTO) else {}
     for b, v in load_chords().items():          # 人工读谱的小节：调与和弦以人工为准
         if str(b) not in auto:                     # 自动读谱没有的小节（整小节休止等），人工写了就补上
             auto[str(b)] = dict(key=v["key"] or "—", chords=[])
